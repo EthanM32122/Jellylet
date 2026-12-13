@@ -113,7 +113,6 @@ async function call(url, body) {
 }
 
 let badgeArtConfig = {};
-fetch('/api/badges/config',{cache:'no-store'}).then(r=>r.json()).then(cfg=>{badgeArtConfig=cfg.art||{};}).catch(()=>{});
 
 function addMsg(m) {
   if (seen.has(m.id)) return;
@@ -142,8 +141,8 @@ function addMsg(m) {
     const customArt = badgeArtConfig[icon];
     const s = document.createElement('span');
     s.className = 'badge';
-    if (/\.(png|jpe?g|gif|webp|svg)$/i.test(icon) || /^https?:/.test(icon)) {
-      const i = document.createElement('img'); i.src = icon; s.appendChild(i);
+    if (customArt || /\.(png|jpe?g|gif|webp|svg)$/i.test(icon) || /^https?:/.test(icon)) {
+      const i = document.createElement('img'); i.src = customArt || icon; s.appendChild(i);
     } else { const labels={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'}; s.textContent = labels[icon] || icon; }
     head.appendChild(s);
   });
@@ -217,6 +216,10 @@ document.getElementById('form').addEventListener('submit', async e => {
     me = await call(URL_ME);
     if (me.role === 'admin' || me.isAdmin) document.getElementById('adminLink').style.display = '';
   } catch (e) { showErr(e.message); }
+  try {
+    const badgeConfig = await call('/api/badges/config');
+    badgeArtConfig = badgeConfig && badgeConfig.art && typeof badgeConfig.art === 'object' ? badgeConfig.art : {};
+  } catch (e) { badgeArtConfig = {}; }
   beat(); pollOnline(); connectChat();
 })();
 </script>
