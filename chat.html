@@ -137,15 +137,26 @@ function addMsg(m) {
   head.appendChild(name);
 
   (m.badges || []).forEach(b => {
-    const icon = typeof b === 'object' ? (b.icon || b.name) : b;
-    const customArt = badgeArtConfig[icon];
-    const badgeDef = badgeDefinitionsConfig[icon];
+    const raw = typeof b === 'object' && b ? (b.id || b.key || b.icon || b.name) : b;
+    const icon = String(raw || '');
+    const badgeEntry = Object.entries(badgeDefinitionsConfig).find(([id, def]) => id === icon || (def && String(def.name || '').toLowerCase() === icon.toLowerCase()));
+    const badgeId = badgeEntry ? badgeEntry[0] : icon;
+    const badgeDef = badgeDefinitionsConfig[badgeId];
+    const customArt = badgeArtConfig[badgeId] || badgeArtConfig[icon] || (typeof b === 'object' && b ? (b.art || b.image) : '');
+    const labels={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'};
+    const label = (badgeDef && badgeDef.name) || labels[badgeId] || icon;
     const s = document.createElement('span');
     s.className = 'badge';
-    if (customArt || /\.(png|jpe?g|gif|webp|svg)$/i.test(icon) || /^https?:/.test(icon)) {
-      const i = document.createElement('img'); i.src = customArt || icon; s.appendChild(i);
-    } else { const labels={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'}; s.textContent = (badgeDef && badgeDef.name) || labels[icon] || icon;
-      if (badgeDef && badgeDef.description) s.title = badgeDef.description; }
+    if (customArt || /^(data:image\/|https?:\/\/)/i.test(icon) || /\.(png|jpe?g|gif|webp|svg)$/i.test(icon)) {
+      const i = document.createElement('img');
+      i.alt = label + ' badge';
+      i.src = customArt || icon;
+      i.onerror = () => { s.textContent = label; };
+      s.appendChild(i);
+    } else {
+      s.textContent = label;
+    }
+    if (badgeDef && badgeDef.description) s.title = badgeDef.description;
     head.appendChild(s);
   });
 
@@ -219,7 +230,7 @@ document.getElementById('form').addEventListener('submit', async e => {
     if (me.role === 'admin' || me.isAdmin) document.getElementById('adminLink').style.display = '';
   } catch (e) { showErr(e.message); }
   try {
-    const badgeConfig = await call('/api/badges/config');
+    const badgeConfig = await call('/api/badges/config?refresh=' + Date.now());
     badgeArtConfig = badgeConfig && badgeConfig.art && typeof badgeConfig.art === 'object' ? badgeConfig.art : {};
     badgeDefinitionsConfig = badgeConfig && badgeConfig.definitions && typeof badgeConfig.definitions === 'object' ? badgeConfig.definitions : {};
   } catch (e) { badgeArtConfig = {}; }
