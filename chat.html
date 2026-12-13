@@ -218,7 +218,7 @@ document.getElementById('form').addEventListener('submit', async e => {
 });
 
 // Start the live socket immediately so a slow history/config request cannot leave Chat blank.
-beat(); pollOnline(); connectChat();
+beat(); pollOnline();
 
 (async () => {
   const jobs = await Promise.allSettled([
@@ -248,6 +248,9 @@ beat(); pollOnline(); connectChat();
   } else if (jobs[2].status === 'rejected') {
     showErr('Could not load saved chat history: ' + (jobs[2].reason && jobs[2].reason.message || 'Server error') + '. Live chat will still try to connect.');
   }
+
+  // Wait until badge artwork config is ready before rendering WebSocket history.
+  connectChat();
 })();
 </script>
 </body>
