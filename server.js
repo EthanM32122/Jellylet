@@ -690,8 +690,17 @@ const writeChat = (messages) => writeJsonAtomic(CHAT_FILE, messages); // Atomic 
 const formatChatMessage = (message, users) => {
   const account = users.find(user => user.username.toLowerCase() === String(message.name || message.username || '').toLowerCase());
   const badgeOrder = readBadgeOrder();
-  const badges = account && Array.isArray(account.badges) ? account.badges.slice() : [];
-  badges.sort((a, b) => badgeOrder.indexOf(a) - badgeOrder.indexOf(b));
+  const badgeIds = account && Array.isArray(account.badges) ? account.badges.slice() : [];
+  badgeIds.sort((a, b) => badgeOrder.indexOf(a) - badgeOrder.indexOf(b));
+  // Include each badge's current definition and artwork with the chat message.
+  // This avoids chat relying on a separate config request/cache to resolve uploaded images.
+  const definitions = allBadgeDefs(), artwork = readBadgeArt();
+  const badges = badgeIds.map(id => ({
+    id,
+    name: definitions[id] && definitions[id].name ? definitions[id].name : String(id),
+    description: definitions[id] && definitions[id].description ? definitions[id].description : '',
+    art: artwork[id] || ''
+  }));
   return {
     id: message.id,
     username: message.username || message.name,
