@@ -17,6 +17,7 @@ const JSON_FILE = path.join(DATA_DIR, 'accounts.json'); // Absolute path to the 
 const CHAT_FILE = path.join(DATA_DIR, 'chat-messages.json'); // Absolute path to the shared chat-messages JSON log
 const SESSION_FILE = path.join(DATA_DIR, 'sessions.json'); // Absolute path to the persisted session-token JSON file
 const BADGE_ORDER_FILE = path.join(DATA_DIR, 'badge-order.json'); // Persistent owner-managed badge display order
+const BADGE_ART_FILE = path.join(DATA_DIR, 'badge-art.json'); // Persistent owner-uploaded badge artwork
 const OWNER_USERNAME = process.env.OWNER_USERNAME || 'Ethan32'; // Canonical owner username — env-overridable so deploys can rename without code changes
 const crypto = require('crypto'); // Node crypto module — generates random session tokens and event-drop IDs via randomBytes
 const sessions = new Map(); // In-memory token→session map; runtime source of truth (also flushed to SESSION_FILE)
@@ -401,6 +402,8 @@ app.post('/api/admin/create-user', requireOwner, (req, res) => {
 // ============================================================================
 const DEFAULT_BADGE_ORDER = ["shiny","chatterbox","first-pack","og","verified","jellytuber","moderator","developer","coowner","owner"];
 
+function readBadgeArt() { try { const saved=JSON.parse(fs.readFileSync(BADGE_ART_FILE,'utf8')); return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{}; } catch(e) { return {}; } }
+
 function readBadgeOrder() {
   try {
     const saved = JSON.parse(fs.readFileSync(BADGE_ORDER_FILE, 'utf8'));
@@ -413,7 +416,21 @@ function readBadgeOrder() {
 // Public dashboard/chat badge order; only the owner can change it.
 app.get('/api/badges/config', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ order: readBadgeOrder() });
+  res.json({ order: readBadgeOrder(), art: readBadgeArt() });
+});
+
+
+app.put('/api/admin/badges/art', requireOwner, (req, res) => {
+  if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can upload badge art.' });
+  const allowed=['og','verified','jellytuber','moderator','developer','coowner','owner','first-pack','chatterbox','shiny'];
+  const id=String(req.body.id||''), image=req.body.image;
+  if(!allowed.includes(id)) return res.status(400).json({message:'Unknown badge.'});
+  const art=readBadgeArt();
+  if(image==='') delete art[id];
+  else if(typeof image!=='string'||!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(image)||image.length>2500000) return res.status(400).json({message:'Use a PNG, JPG, WEBP, or GIF image under 1.8 MB.'});
+  else art[id]=image;
+  writeJsonAtomic(BADGE_ART_FILE,art);
+  res.json({message:image===''?'Badge art removed.':'Badge art uploaded.'});
 });
 
 app.put('/api/admin/badges/order', requireOwner, (req, res) => {
