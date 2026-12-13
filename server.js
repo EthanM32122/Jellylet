@@ -16,6 +16,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true }); // Creates DATA_DIR (and any missin
 const JSON_FILE = path.join(DATA_DIR, 'accounts.json'); // Absolute path to the user-accounts JSON database
 const CHAT_FILE = path.join(DATA_DIR, 'chat-messages.json'); // Absolute path to the shared chat-messages JSON log
 const SESSION_FILE = path.join(DATA_DIR, 'sessions.json'); // Absolute path to the persisted session-token JSON file
+const BADGE_ORDER_FILE = path.join(DATA_DIR, 'badge-order.json'); // Persistent owner-managed badge display order
 const OWNER_USERNAME = process.env.OWNER_USERNAME || 'Ethan32'; // Canonical owner username — env-overridable so deploys can rename without code changes
 const crypto = require('crypto'); // Node crypto module — generates random session tokens and event-drop IDs via randomBytes
 const sessions = new Map(); // In-memory token→session map; runtime source of truth (also flushed to SESSION_FILE)
@@ -398,6 +399,34 @@ app.post('/api/admin/create-user', requireOwner, (req, res) => {
 // ============================================================================
 // ADMIN: EDIT USER DATA
 // ============================================================================
+const DEFAULT_BADGE_ORDER = ["shiny","chatterbox","first-pack","og","verified","jellytuber","moderator","developer","coowner","owner"];
+
+function readBadgeOrder() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(BADGE_ORDER_FILE, 'utf8'));
+    if (!Array.isArray(saved)) return DEFAULT_BADGE_ORDER;
+    const valid = saved.filter((id, i) => DEFAULT_BADGE_ORDER.includes(id) && saved.indexOf(id) === i);
+    return [...valid, ...DEFAULT_BADGE_ORDER.filter(id => !valid.includes(id))];
+  } catch (e) { return DEFAULT_BADGE_ORDER; }
+}
+
+// Public dashboard/chat badge order; only the owner can change it.
+app.get('/api/badges/config', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ order: readBadgeOrder() });
+});
+
+app.put('/api/admin/badges/order', requireOwner, (req, res) => {
+  const order = req.body && req.body.order;
+  if (!Array.isArray(order) || order.length !== DEFAULT_BADGE_ORDER.length ||
+      new Set(order).size !== DEFAULT_BADGE_ORDER.length ||
+      order.some(id => !DEFAULT_BADGE_ORDER.includes(id))) {
+    return res.status(400).json({ message: 'Choose every badge exactly once.' });
+  }
+  writeJsonAtomic(BADGE_ORDER_FILE, order);
+  res.json({ message: 'Badge order saved.' });
+});
+
 app.post('/api/admin/user-data', requireOwner, (req, res) => {
   // Admin-only bulk update of a target user's badges/tokens/customBlooks/pfp with per-field validation
   const users = readUsers();
