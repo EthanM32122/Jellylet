@@ -726,7 +726,7 @@ const formatChatMessage = (message, users) => {
     id,
     name: definitions[id] && definitions[id].name ? definitions[id].name : String(id),
     description: definitions[id] && definitions[id].description ? definitions[id].description : '',
-    art: artwork[id] || ''
+    art: artwork[id] || (definitions[id] && (definitions[id].art || definitions[id].img)) || ''
   }));
   return {
     id: message.id,
