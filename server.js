@@ -640,13 +640,16 @@ const writeChat = (messages) => writeJsonAtomic(CHAT_FILE, messages); // Atomic 
 
 const formatChatMessage = (message, users) => {
   const account = users.find(user => user.username.toLowerCase() === String(message.name || message.username || '').toLowerCase());
+  const badgeOrder = readBadgeOrder();
+  const badges = account && Array.isArray(account.badges) ? account.badges.slice() : [];
+  badges.sort((a, b) => badgeOrder.indexOf(a) - badgeOrder.indexOf(b));
   return {
     id: message.id,
     username: message.username || message.name,
     message: message.message || message.text,
     ts: message.ts,
     pfp: account && typeof account.pfp === 'string' ? account.pfp : '',
-    badges: account && Array.isArray(account.badges) ? account.badges : []
+    badges
   };
 };
 
