@@ -209,7 +209,8 @@ document.getElementById('form').addEventListener('submit', async e => {
   const v = text.value.trim();
   if (!v) return;
   try {
-    const saved = await call(URL_MESSAGES, { username: me.username, message: v });
+    if (!me || !me.username) throw new Error('Your account is still loading. Refresh the page and log in again if this continues.');
+    const saved = await call(URL_MESSAGES, { message: v });
     text.value = '';
     if (saved && saved.id != null) { addMany([saved]); log.scrollTop = log.scrollHeight; }
     showErr('');
