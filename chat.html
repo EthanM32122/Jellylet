@@ -216,25 +216,37 @@ document.getElementById('form').addEventListener('submit', async e => {
   } catch (e2) { showErr('Could not send: ' + e2.message); }
 });
 
+// Start the live socket immediately so a slow history/config request cannot leave Chat blank.
+beat(); pollOnline(); connectChat();
+
 (async () => {
-  try {
-    me = await call(URL_ME);
+  const jobs = await Promise.allSettled([
+    call(URL_ME),
+    call('/api/badges/config?refresh=' + Date.now()),
+    call('/api/chat')
+  ]);
+
+  if (jobs[0].status === 'fulfilled') {
+    me = jobs[0].value;
     if (me.role === 'admin' || me.isAdmin) document.getElementById('adminLink').style.display = '';
-  } catch (e) { showErr(e.message); }
-  try {
-    const badgeConfig = await call('/api/badges/config?refresh=' + Date.now());
+  } else {
+    showErr(jobs[0].reason && jobs[0].reason.message || 'Could not verify your account.');
+  }
+
+  if (jobs[1].status === 'fulfilled') {
+    const badgeConfig = jobs[1].value;
     badgeArtConfig = badgeConfig && badgeConfig.art && typeof badgeConfig.art === 'object' ? badgeConfig.art : {};
     badgeDefinitionsConfig = badgeConfig && badgeConfig.definitions && typeof badgeConfig.definitions === 'object' ? badgeConfig.definitions : {};
-  } catch (e) { badgeArtConfig = {}; }
-  // Load the full saved chat history before opening the live connection.
-  // The WebSocket history is also deduplicated by message ID, so reconnects never erase or repeat messages.
-  try {
-    const history = await call('/api/chat');
-    if (Array.isArray(history)) addMany(history);
-  } catch (historyError) {
-    showErr('Could not load saved chat history: ' + historyError.message);
+  } else {
+    badgeArtConfig = {};
+    badgeDefinitionsConfig = {};
   }
-  beat(); pollOnline(); connectChat();
+
+  if (jobs[2].status === 'fulfilled' && Array.isArray(jobs[2].value)) {
+    addMany(jobs[2].value);
+  } else if (jobs[2].status === 'rejected') {
+    showErr('Could not load saved chat history: ' + (jobs[2].reason && jobs[2].reason.message || 'Server error') + '. Live chat will still try to connect.');
+  }
 })();
 </script>
 </body>
