@@ -705,11 +705,23 @@ const writeChat = (messages) => writeJsonAtomic(CHAT_FILE, messages); // Atomic 
 const formatChatMessage = (message, users) => {
   const account = users.find(user => user.username.toLowerCase() === String(message.name || message.username || '').toLowerCase());
   const badgeOrder = readBadgeOrder();
-  const badgeIds = account && Array.isArray(account.badges) ? account.badges.slice() : [];
-  badgeIds.sort((a, b) => badgeOrder.indexOf(a) - badgeOrder.indexOf(b));
-  // Include each badge's current definition and artwork with the chat message.
-  // This avoids chat relying on a separate config request/cache to resolve uploaded images.
+  const rawBadgeIds = account && Array.isArray(account.badges) ? account.badges : [];
   const definitions = allBadgeDefs(), artwork = readBadgeArt();
+  // Older accounts may store the visible badge name instead of its ID.
+  // Resolve either form to the canonical ID so artwork lookup is reliable.
+  const badgeIds = rawBadgeIds.map(raw => {
+    const value = String(raw || '');
+    if (definitions[value]) return value;
+    const match = Object.keys(definitions).find(id =>
+      String(definitions[id] && definitions[id].name || '').toLowerCase() === value.toLowerCase()
+    );
+    return match || value;
+  });
+  badgeIds.sort((a, b) => {
+    const ai = badgeOrder.indexOf(a), bi = badgeOrder.indexOf(b);
+    return (ai < 0 ? 9999 : ai) - (bi < 0 ? 9999 : bi);
+  });
+  // Send image data only; chat renders no badge-name text.
   const badges = badgeIds.map(id => ({
     id,
     name: definitions[id] && definitions[id].name ? definitions[id].name : String(id),
