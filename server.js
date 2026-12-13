@@ -458,7 +458,7 @@ app.put('/api/admin/badges/definitions', requireOwner, (req, res) => {
     defs[badgeId]={name:cleanName,description:cleanDescription};
     const order=readBadgeOrder(); if(!order.includes(badgeId)) order.push(badgeId); writeJsonAtomic(BADGE_ORDER_FILE,order);
   }
-  writeJsonAtomic(BADGE_DEFS_FILE, Object.fromEntries(Object.entries(defs).filter(([id])=>!DEFAULT_BADGE_DEFS[id])));
+  writeJsonAtomic(BADGE_DEFS_FILE, defs);
   res.json({message:remove?'Badge deleted.':'Badge saved.',definitions:allBadgeDefs(),order:readBadgeOrder()});
 });
 
