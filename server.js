@@ -702,11 +702,13 @@ const readChat = () => {
 };
 const writeChat = (messages) => writeJsonAtomic(CHAT_FILE, messages); // Atomic chat-file write
 
-const formatChatMessage = (message, users) => {
+const formatChatMessage = (message, users, badgeData) => {
   const account = users.find(user => user.username.toLowerCase() === String(message.name || message.username || '').toLowerCase());
-  const badgeOrder = readBadgeOrder();
+  // Load badge files once per request, not once for every historical message.
+  const data = badgeData || { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
+  const badgeOrder = data.order;
   const rawBadgeIds = account && Array.isArray(account.badges) ? account.badges : [];
-  const definitions = allBadgeDefs(), artwork = readBadgeArt();
+  const definitions = data.definitions, artwork = data.artwork;
   // Older accounts may store the visible badge name instead of its ID.
   // Resolve either form to the canonical ID so artwork lookup is reliable.
   const badgeIds = rawBadgeIds.map(raw => {
@@ -756,7 +758,9 @@ app.get('/api/chat', (req, res) => {
   // Returns recent messages enriched with each sender's current badges + profile picture
   res.set('Cache-Control', 'no-store');
   const users = readUsers();
-  res.json(readChat().slice(-1000).map(message => formatChatMessage(message, users)));
+  const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
+  // Bound history to the newest 300 messages to keep the first chat render responsive.
+  res.json(readChat().slice(-300).map(message => formatChatMessage(message, users, badgeData)));
 });
 
 // ============================================================================
@@ -768,7 +772,9 @@ app.post('/api/message/send', (req, res) => {
   if (message.length < 1 || message.length > 200) return res.status(400).json({ message: 'Enter a message (up to 200 characters).' });
   const users = readUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
   const now = Date.now();
-  const item = formatChatMessage({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), username: account.username, message, ts: now }, users);
+  if (!account) return res.status(401).json({ message: 'Please log in again.' });
+  const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
+  const item = formatChatMessage({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), username: account.username, message, ts: now }, users, badgeData);
   const messages = readChat();
   messages.push({ id: item.id, name: item.username, text: item.message, ts: item.ts });
   writeChat(messages.slice(-1000));
@@ -947,7 +953,8 @@ server.on('upgrade', (request, socket, head) => {
 
 chatSockets.on('connection', client => {
   const users = readUsers();
-  const messages = readChat().slice(-1000).map(message => formatChatMessage(message, users));
+  const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
+  const messages = readChat().slice(-300).map(message => formatChatMessage(message, users, badgeData));
   client.send(JSON.stringify({ type: 'history', messages }));
 });
 
