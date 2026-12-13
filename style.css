@@ -44,8 +44,13 @@ html::before {
   pointer-events: none;
   transform: rotate(-20deg);
   background-color: #ff1010;
-  background-image: none;
-  animation: none;
+  background-image:
+    radial-gradient(circle, #fff 0 5px, transparent 6px),
+    radial-gradient(circle, #fff 0 5px, transparent 6px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect x='4' y='4' width='52' height='52' rx='12' fill='%2322dd22'/%3E%3Crect x='64' y='64' width='52' height='52' rx='12' fill='%2322dd22'/%3E%3C/svg%3E");
+  background-size: 263px 197px, 181px 233px, 120px 120px;
+  background-position: 40px 30px, 120px 90px, 0 0;
+  animation: checker-drift 14s linear infinite;
 }
 
 @keyframes checker-drift {
@@ -59,7 +64,6 @@ html::before {
 
 /* Snowy bottom */
 html::after {
-  display: none;
   content: "";
   position: fixed;
   z-index: -1;
@@ -80,7 +84,9 @@ html::after {
 body {
   font-family: "Titan One", "Segoe UI", system-ui, sans-serif;
   color: var(--text);
-  background: #ff1010;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.08), transparent 55%),
+    radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(0,0,0,.25) 100%);
   background-attachment: fixed;
   overflow-x: hidden;
   position: relative;
