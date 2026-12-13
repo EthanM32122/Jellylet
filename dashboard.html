@@ -264,6 +264,7 @@
       // Pull owner-assigned Blooks and the account's uploaded default profile picture.
       let accountPfp = "";
       let accountBadges = [];
+      let serverBadgeOrder = null;
       try {
         const response = await fetch('/api/user/' + encodeURIComponent(user), { cache: 'no-store' });
         if (response.ok) {
@@ -276,6 +277,13 @@
           });
         }
       } catch (error) { console.error("Could not load account profile picture or custom Blooks:", error); }
+      try {
+        const badgeConfigResponse = await fetch('/api/badges/config', { cache: 'no-store' });
+        if (badgeConfigResponse.ok) {
+          const badgeConfig = await badgeConfigResponse.json();
+          if (Array.isArray(badgeConfig.order)) serverBadgeOrder = badgeConfig.order;
+        }
+      } catch (error) { console.error("Could not load badge order:", error); }
       const ORDER = Object.keys(RARITIES);
 
       /* ---------- Data ---------- */
@@ -324,12 +332,8 @@
         chatterbox:   { name: "Chatterbox", mark: "...", color: "#b79cff", desc: "Sent 10 chat messages.",     lockedDesc: "Send 10 messages in Chat." },
         shiny:        { name: "Shiny",      mark: "\u2605", color: "#6ef3ff", desc: "Unlocked a chroma blook.", lockedDesc: "Pull a chroma blook." }
       };
-      const BADGE_ORDER = ["shiny", "chatterbox", "first-pack", "og", "verified", "jellytuber", "moderator", "developer", "coowner", "owner"];
-      // Badges handed out by username (lowercase). Edit this list to give someone a badge.
-      const BADGE_ASSIGN = {
-        "ethan32": ["owner", "developer"],
-        "jjcuber": ["coowner"]
-      };
+      const DEFAULT_BADGE_ORDER = ["shiny","chatterbox","first-pack","og","verified","jellytuber","moderator","developer","coowner","owner"];
+      const BADGE_ORDER = [...new Set([...(Array.isArray(serverBadgeOrder) ? serverBadgeOrder : []), ...DEFAULT_BADGE_ORDER])].filter(id => BADGE_DEFS[id]);
 
       // Hover (or tap) a badge to see its name and description.
       const _tip = (function () {
@@ -369,43 +373,16 @@
       document.addEventListener("click", () => { _tip.style.display = "none"; });
       /* BADGES:END */
 
-      // OG badge: everyone who joins in the first OG_DAYS days after LAUNCH gets it. Nobody can earn it afterwards.
-      const LAUNCH = new Date("2026-12-12T00:00:00").getTime();   // <- set this to the day Jellylet opens
-      const OG_DAYS = 7;
-      const OG_END = LAUNCH + OG_DAYS * 86400000;
-      const JOIN_KEY = "jellylet_joined_" + user;
-      const BADGE_KEY = "jellylet_badges_" + user;
-
-      let joined = Number(localStorage.getItem(JOIN_KEY)) || 0;
-      if (!joined) {
-        joined = Date.now();
-        try { localStorage.setItem(JOIN_KEY, String(joined)); } catch (e) {}
-      }
-      let granted = read(BADGE_KEY, []);
-      if (!Array.isArray(granted)) granted = [];
-      if (joined <= OG_END && !granted.includes("og")) {
-        granted.push("og");
-        try { localStorage.setItem(BADGE_KEY, JSON.stringify(granted)); } catch (e) {}
-      }
-      const ogOpen = Date.now() <= OG_END;
-
-      const assigned = [...new Set([...(BADGE_ASSIGN[user.toLowerCase()] || []), ...accountBadges])];
-      const AUTO = {
-        "first-pack": () => (stats.packs || 0) >= 1,
-        "chatterbox": () => (stats.messages || 0) >= 10,
-        "shiny": () => unlocked.some(b => b.rarity === "chroma")
-      };
+      // Badges are granted only by Ethan32 through the owner admin panel.
+      const assigned = [...new Set(accountBadges.filter(id => BADGE_DEFS[id]))];
       const BADGES = BADGE_ORDER.map(id => {
         const def = BADGE_DEFS[id];
         return {
           id: id, name: def.name, img: def.img, mark: def.mark, color: def.color, desc: def.desc,
-          lockedDesc: id === "og" ? (ogOpen ? "Join before launch week ends." : "Launch week is over, so this can't be earned anymore.") : def.lockedDesc,
-          has: () => id === "og" ? (granted.includes("og") || assigned.includes("og")) : def.role ? (assigned.includes(id) || granted.includes(id)) : (assigned.includes(id) || AUTO[id]())
+          lockedDesc: def.lockedDesc,
+          has: () => assigned.includes(id)
         };
       });
-
-      BADGES.forEach(b => { if (b.has() && !BADGE_DEFS[b.id].role && !granted.includes(b.id)) granted.push(b.id); });
-      try { localStorage.setItem(BADGE_KEY, JSON.stringify(granted)); } catch (e) {}
 
       function badgeIcon(b, cls) {
         const wrap = el("div", cls);
