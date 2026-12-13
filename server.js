@@ -417,6 +417,7 @@ app.get('/api/badges/config', (req, res) => {
 });
 
 app.put('/api/admin/badges/order', requireOwner, (req, res) => {
+  if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can change badge order.' });
   const order = req.body && req.body.order;
   if (!Array.isArray(order) || order.length !== DEFAULT_BADGE_ORDER.length ||
       new Set(order).size !== DEFAULT_BADGE_ORDER.length ||
@@ -429,6 +430,7 @@ app.put('/api/admin/badges/order', requireOwner, (req, res) => {
 
 app.post('/api/admin/user-data', requireOwner, (req, res) => {
   // Admin-only bulk update of a target user's badges/tokens/customBlooks/pfp with per-field validation
+  if (req.body.badges !== undefined && String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can grant badges.' });
   const users = readUsers();
   const u = users.find(x => x.username.toLowerCase() === String(req.body.targetUsername || '').toLowerCase());
   if (!u) return res.status(404).json({ message: 'User not found.' });
