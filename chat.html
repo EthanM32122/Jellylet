@@ -217,7 +217,7 @@ document.getElementById('form').addEventListener('submit', async e => {
   } catch (e2) { showErr('Could not send: ' + e2.message); }
 });
 
-// Start the live socket immediately so a slow history/config request cannot leave Chat blank.
+// Load badge artwork before opening the socket so history renders with the correct images.
 beat(); pollOnline();
 
 (async () => {
