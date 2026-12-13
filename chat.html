@@ -33,7 +33,7 @@
     .pfp { width: 36px; height: 36px; border-radius: 50%; object-fit: contain; background: rgba(255,255,255,.15); flex: none; }
     .name { font-size: .95rem; }
     .badge { margin-left: 4px; }
-    .badge img { height: 16px; vertical-align: -3px; }
+    .badge { display:inline-flex; align-items:center; margin-left:4px; vertical-align:middle; }\n    .badge img { display:block; width:18px; height:18px; object-fit:contain; }
     .time { font-family: "Nunito", sans-serif; font-weight: 700; font-size: .72rem; color: rgba(255,255,255,.5); margin-left: 6px; }
     .text { font-family: "Nunito", sans-serif; font-weight: 700; overflow-wrap: anywhere; white-space: pre-wrap; }
     #err { display: none; padding: 8px 16px; background: rgba(0,0,0,.45); color: #ffd0d0; font-family: "Nunito", sans-serif; font-weight: 800; font-size: .85rem; }
@@ -137,27 +137,19 @@ function addMsg(m) {
   head.appendChild(name);
 
   (m.badges || []).forEach(b => {
-    const raw = typeof b === 'object' && b ? (b.id || b.key || b.icon || b.name) : b;
-    const icon = String(raw || '');
-    const badgeEntry = Object.entries(badgeDefinitionsConfig).find(([id, def]) => id === icon || (def && String(def.name || '').toLowerCase() === icon.toLowerCase()));
-    const badgeId = badgeEntry ? badgeEntry[0] : icon;
-    const badgeDef = badgeDefinitionsConfig[badgeId];
-    const customArt = badgeArtConfig[badgeId] || badgeArtConfig[icon] || (typeof b === 'object' && b ? (b.art || b.image) : '');
-    const labels={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'};
-    const label = (badgeDef && badgeDef.name) || labels[badgeId] || icon;
-    const s = document.createElement('span');
-    s.className = 'badge';
-    if (customArt || /^(data:image\/|https?:\/\/)/i.test(icon) || /\.(png|jpe?g|gif|webp|svg)$/i.test(icon)) {
-      const i = document.createElement('img');
-      i.alt = label + ' badge';
-      i.src = customArt || icon;
-      i.onerror = () => { s.textContent = label; };
-      s.appendChild(i);
-    } else {
-      s.textContent = label;
-    }
-    if (badgeDef && badgeDef.description) s.title = badgeDef.description;
-    head.appendChild(s);
+    const badgeId = typeof b === 'object' && b ? String(b.id || b.key || '') : String(b || '');
+    const art = (typeof b === 'object' && b ? (b.art || b.image || '') : '') ||
+      badgeArtConfig[badgeId] || badgeArtConfig[String(b || '')] || '';
+    if (!art) return; // Chat shows artwork only; never print badge names as text.
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    const image = document.createElement('img');
+    image.alt = '';
+    image.title = '';
+    image.src = art;
+    image.onerror = () => badge.remove();
+    badge.appendChild(image);
+    head.appendChild(badge);
   });
 
   const t = document.createElement('span');
