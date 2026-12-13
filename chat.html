@@ -112,7 +112,7 @@ async function call(url, body) {
   return res.json();
 }
 
-let badgeArtConfig = {};
+let badgeArtConfig = {}, badgeDefinitionsConfig = {};
 
 function addMsg(m) {
   if (seen.has(m.id)) return;
@@ -139,11 +139,13 @@ function addMsg(m) {
   (m.badges || []).forEach(b => {
     const icon = typeof b === 'object' ? (b.icon || b.name) : b;
     const customArt = badgeArtConfig[icon];
+    const badgeDef = badgeDefinitionsConfig[icon];
     const s = document.createElement('span');
     s.className = 'badge';
     if (customArt || /\.(png|jpe?g|gif|webp|svg)$/i.test(icon) || /^https?:/.test(icon)) {
       const i = document.createElement('img'); i.src = customArt || icon; s.appendChild(i);
-    } else { const labels={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'}; s.textContent = labels[icon] || icon; }
+    } else { const labels={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'}; s.textContent = (badgeDef && badgeDef.name) || labels[icon] || icon;
+      if (badgeDef && badgeDef.description) s.title = badgeDef.description; }
     head.appendChild(s);
   });
 
@@ -219,6 +221,7 @@ document.getElementById('form').addEventListener('submit', async e => {
   try {
     const badgeConfig = await call('/api/badges/config');
     badgeArtConfig = badgeConfig && badgeConfig.art && typeof badgeConfig.art === 'object' ? badgeConfig.art : {};
+    badgeDefinitionsConfig = badgeConfig && badgeConfig.definitions && typeof badgeConfig.definitions === 'object' ? badgeConfig.definitions : {};
   } catch (e) { badgeArtConfig = {}; }
   beat(); pollOnline(); connectChat();
 })();
