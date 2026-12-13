@@ -165,7 +165,7 @@
       <div class="title">Jellylet</div>
 
       <nav class="sidebar-nav">
-        <a href="stats.html">Stats</a>
+        <a href="dashboard.html">Stats</a>
         <a href="leaderboard.html" class="active">Leaderboard</a>
         <a href="blooks.html">Blooks</a>
         <a href="market.html">Market</a>
@@ -219,6 +219,7 @@
     };
     const LOGIN_PAGE     = 'login.html';
     const REFRESH_MS     = 5 * 60 * 1000;   // 5 minutes
+    const RETRY_MS       = 15 * 1000;
     const DEMO = new URLSearchParams(location.search).has('demo');
 
     /* ===== HELPERS ===== */
@@ -226,6 +227,8 @@
     const timer = document.getElementById('timer');
     let meName = null;
     let nextRefresh = Date.now() + REFRESH_MS;
+    let retryTimer = null;
+    let isLoading = false;
 
     function colorFor(name) {
       let h = 0;
@@ -314,16 +317,28 @@
     }
 
     async function load() {
-      try { render(await api(API.leaderboard)); } catch (e) {
+      if (isLoading) return;
+      isLoading = true;
+      try {
+        const players = await api(API.leaderboard);
+        if (players) render(players);
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = null;
+        nextRefresh = Date.now() + REFRESH_MS;
+      } catch (e) {
         if (!list.querySelector('.lb-row')) {
-          list.innerHTML = '';
+          list.replaceChildren();
           const li = document.createElement('li');
           li.className = 'muted-row';
-          li.textContent = 'Could not load the leaderboard. Retrying soon...';
+          li.textContent = 'Could not load the leaderboard. Retrying in 15 seconds...';
           list.appendChild(li);
         }
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(load, RETRY_MS);
+        nextRefresh = Date.now() + RETRY_MS;
+      } finally {
+        isLoading = false;
       }
-      nextRefresh = Date.now() + REFRESH_MS;
     }
 
     setInterval(() => {
@@ -333,6 +348,7 @@
     setInterval(load, REFRESH_MS);
 
     /* ===== START ===== */
+    load();
     (async () => {
       if (DEMO) document.getElementById('demoBanner').classList.add('show');
       try {
@@ -342,7 +358,6 @@
           if (me.role === 'admin' || me.isAdmin) document.getElementById('adminLink').style.display = '';
         }
       } catch (e) { /* not critical */ }
-      load();
     })();
   })();
   </script>
