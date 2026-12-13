@@ -134,7 +134,7 @@ function addMsg(m) {
   name.textContent = m.username || m.name || 'Unknown';
   head.appendChild(name);
 
-  (m.badges || []).slice(0, 6).forEach(b => {
+  (m.badges || []).forEach(b => {
     const icon = typeof b === 'object' ? (b.icon || b.name) : b;
     const s = document.createElement('span');
     s.className = 'badge';
