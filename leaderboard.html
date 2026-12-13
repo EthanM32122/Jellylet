@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderboard</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    /* ---------- LEADERBOARD PAGE ONLY ---------- */
+    .main { max-width: 760px; padding-top: 74px; }
+
+    .lb-title {
+      font-weight: 400;
+      font-size: clamp(1.6rem, 4vw, 2.3rem);
+      text-shadow: 0 3px 0 rgba(0,0,0,.3);
+      margin-bottom: 6px;
+    }
+
+    .lb-sub {
+      font-family: "Nunito", sans-serif;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.2);
+    }
+
+    .panel-head h2 { font-size: 1.15rem; font-weight: 400; }
+
+    .pill {
+      font-family: "Nunito", sans-serif;
+      font-weight: 800;
+      font-size: .82rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.18);
+      white-space: nowrap;
+    }
+
+    .lb-list { list-style: none; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      animation: rise .4s var(--ease) both;
+      transition: transform .15s var(--ease), background .15s;
+    }
+    .lb-row:hover { transform: translateX(4px); background: rgba(255,255,255,.11); }
+    .lb-row.me { border-color: rgba(255,255,255,.55); background: rgba(255,255,255,.15); }
+
+    .lb-row.gold   { background: linear-gradient(90deg, rgba(255,215,0,.28), rgba(255,255,255,.06)); border-color: rgba(255,215,0,.6); }
+    .lb-row.silver { background: linear-gradient(90deg, rgba(210,215,225,.26), rgba(255,255,255,.06)); border-color: rgba(220,225,235,.55); }
+    .lb-row.bronze { background: linear-gradient(90deg, rgba(205,127,50,.3), rgba(255,255,255,.06)); border-color: rgba(205,127,50,.6); }
+
+    .rank {
+      flex: none;
+      width: 38px;
+      text-align: center;
+      font-size: 1.3rem;
+    }
+
+    .avatar {
+      flex: none;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.14);
+      border: 3px solid rgba(255,255,255,.35);
+      display: grid;
+      place-items: center;
+      font-size: 1.4rem;
+      overflow: hidden;
+      box-shadow: 0 6px 14px rgba(0,0,0,.3);
+    }
+    .gold .avatar   { border-color: #ffd700; }
+    .silver .avatar { border-color: #dfe3ea; }
+    .bronze .avatar { border-color: #cd7f32; }
+
+    .lb-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 1.15rem;
+      overflow-wrap: anywhere;
+      text-shadow: 0 2px 0 rgba(0,0,0,.25);
+    }
+
+    .lb-tokens {
+      flex: none;
+      font-family: "Nunito", sans-serif;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: #ffe66b;
+      text-shadow: 0 2px 0 rgba(0,0,0,.3);
+    }
+
+    .lb-foot {
+      padding: 4px 16px 14px;
+      font-family: "Nunito", sans-serif;
+      font-weight: 800;
+      font-size: .82rem;
+      color: rgba(255,255,255,.6);
+      text-align: center;
+    }
+
+    .muted-row {
+      padding: 24px;
+      text-align: center;
+      font-family: "Nunito", sans-serif;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .demo-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(255, 200, 0, .2);
+      border: 1px solid rgba(255, 200, 0, .5);
+      font-family: "Nunito", sans-serif;
+      font-weight: 800;
+      font-size: .9rem;
+    }
+    .demo-banner.show { display: block; }
+
+    @media (max-width: 640px) {
+      .main { padding-top: 70px; }
+      .lb-row { gap: 10px; padding: 8px 10px; }
+      .avatar { width: 44px; height: 44px; }
+      .rank { width: 30px; font-size: 1.1rem; }
+      .lb-name, .lb-tokens { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="christmas-lights"></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="title">Jellylet</div>
+
+      <nav class="sidebar-nav">
+        <a href="stats.html">Stats</a>
+        <a href="leaderboard.html" class="active">Leaderboard</a>
+        <a href="blooks.html">Blooks</a>
+        <a href="market.html">Market</a>
+        <a href="bazaar.html">Bazaar</a>
+        <a href="chat.html">Chat</a>
+        <a href="wheel.html">Wheel</a>
+        <a href="credits.html">Credits</a>
+        <a href="admin.html" id="adminLink" style="display:none">Admin</a>
+        <a href="logout.html" class="logout">Logout</a>
+      </nav>
+
+      <div class="socials">
+        <a href="https://www.youtube.com/@Jellylet" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+          <img src="youtube.png" alt="YouTube">
+        </a>
+        <a href="https://discord.gg/4GCqgdHXh" target="_blank" rel="noopener noreferrer" aria-label="Discord">
+          <img src="discord.png" alt="Discord">
+        </a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="demo-banner" id="demoBanner">
+        Preview mode: these players are placeholders and not connected to a server.
+      </div>
+
+      <h1 class="lb-title">Leaderboard</h1>
+      <p class="lb-sub">The 10 richest players by tokens.</p>
+
+      <section class="panel" aria-label="Token leaderboard">
+        <div class="panel-head">
+          <h2>Richest Players</h2>
+          <span class="pill" id="timer">Refreshes in 5:00</span>
+        </div>
+        <ul class="lb-list" id="list">
+          <li class="muted-row">Loading...</li>
+        </ul>
+        <div class="lb-foot">Refreshes every 5 minutes.</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ===== SETTINGS ===== */
+    const API = {
+      me:          '/api/me',           // GET -> { username }  (used to highlight you)
+      leaderboard: '/api/leaderboard'   // GET -> [{ username, pfp, tokens }] top 10, richest first
+    };
+    const LOGIN_PAGE     = 'login.html';
+    const REFRESH_MS     = 5 * 60 * 1000;   // 5 minutes
+    const DEMO = new URLSearchParams(location.search).has('demo');
+
+    /* ===== HELPERS ===== */
+    const list  = document.getElementById('list');
+    const timer = document.getElementById('timer');
+    let meName = null;
+    let nextRefresh = Date.now() + REFRESH_MS;
+
+    function colorFor(name) {
+      let h = 0;
+      for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360;
+      return `hsl(${h} 85% 78%)`;
+    }
+
+    function makeAvatar(user) {
+      const wrap = document.createElement('div');
+      wrap.className = 'avatar';
+      const initial = (user.username || '?').trim().charAt(0).toUpperCase() || '?';
+
+      const fallback = () => {
+        wrap.replaceChildren(document.createTextNode(initial));
+        wrap.style.color = '#111';
+        wrap.style.background = colorFor(user.username);
+      };
+
+      if (user.pfp) {
+        const img = document.createElement('img');
+        img.src = user.pfp;
+        img.alt = '';
+        img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block';
+        img.onerror = fallback;
+        wrap.appendChild(img);
+      } else {
+        fallback();
+      }
+      return wrap;
+    }
+
+    /* ===== API (preview mode: leaderboard.html?demo=1) ===== */
+    const demoBoard = [
+      ['Player1', 98250], ['Player2', 76400], ['Player3', 61200], ['Player4', 48800], ['Player5', 39900],
+      ['Player6', 31500], ['Player7', 22000], ['Player8', 15750], ['Player9', 9800], ['Player10', 4200]
+    ].map(([username, tokens]) => ({ username, pfp: '', tokens }));
+
+    async function api(url) {
+      if (DEMO) return url.startsWith(API.me) ? { username: 'Player4' } : demoBoard;
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (res.status === 401) { location.href = LOGIN_PAGE; return null; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    /* ===== RENDER ===== */
+    function render(players) {
+      const top = (Array.isArray(players) ? players : [])
+        .slice()
+        .sort((a, b) => Number(b.tokens || 0) - Number(a.tokens || 0))
+        .slice(0, 10);
+
+      list.replaceChildren();
+
+      if (!top.length) {
+        const li = document.createElement('li');
+        li.className = 'muted-row';
+        li.textContent = 'No players yet.';
+        list.appendChild(li);
+        return;
+      }
+
+      const medals = ['🥇', '🥈', '🥉'];
+      const tiers  = ['gold', 'silver', 'bronze'];
+
+      top.forEach((u, i) => {
+        const li = document.createElement('li');
+        li.className = 'lb-row' + (tiers[i] ? ' ' + tiers[i] : '') + (meName && u.username === meName ? ' me' : '');
+        li.style.animationDelay = (i * 40) + 'ms';
+
+        const rank = document.createElement('div');
+        rank.className = 'rank';
+        rank.textContent = medals[i] || String(i + 1);
+
+        const name = document.createElement('div');
+        name.className = 'lb-name';
+        name.textContent = u.username || 'Unknown';   // textContent = safe, no HTML injection
+
+        const tokens = document.createElement('div');
+        tokens.className = 'lb-tokens';
+        tokens.textContent = Number(u.tokens || 0).toLocaleString() + ' 🪙';
+
+        li.append(rank, makeAvatar(u), name, tokens);
+        list.appendChild(li);
+      });
+    }
+
+    async function load() {
+      try { render(await api(API.leaderboard)); } catch (e) {
+        if (!list.querySelector('.lb-row')) {
+          list.innerHTML = '';
+          const li = document.createElement('li');
+          li.className = 'muted-row';
+          li.textContent = 'Could not load the leaderboard. Retrying soon...';
+          list.appendChild(li);
+        }
+      }
+      nextRefresh = Date.now() + REFRESH_MS;
+    }
+
+    setInterval(() => {
+      const s = Math.ceil(Math.max(0, nextRefresh - Date.now()) / 1000);
+      timer.textContent = `Refreshes in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }, 1000);
+    setInterval(load, REFRESH_MS);
+
+    /* ===== START ===== */
+    (async () => {
+      if (DEMO) document.getElementById('demoBanner').classList.add('show');
+      try {
+        const me = await api(API.me);
+        if (me) {
+          meName = me.username;
+          if (me.role === 'admin' || me.isAdmin) document.getElementById('adminLink').style.display = '';
+        }
+      } catch (e) { /* not critical */ }
+      load();
+    })();
+  })();
+  </script>
+</body>
+</html>

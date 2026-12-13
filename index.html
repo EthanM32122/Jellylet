@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jellylet</title>
+
+  <link rel="stylesheet" href="style.css" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Titan+One&display=swap" rel="stylesheet" />
+</head>
+
+<body>
+
+  <!-- Christmas decorations -->
+  <div class="christmas-lights"></div>
+
+  <!-- Falling Blooks -->
+  <div class="fall-layer" id="fall-layer" aria-hidden="true"></div>
+
+  <div class="page">
+
+    <!-- Top navigation -->
+    <header class="topbar">
+      <img
+        src="logo.png"
+        alt="Jellylet logo"
+        class="logo-img"
+        onerror="this.src='BreakfastPack.webp'"
+      />
+      <h1>Jellylet</h1>
+    </header>
+
+    <!-- Homepage -->
+    <main class="hero">
+      <div>
+        <h1>Open packs. Collect blooks.</h1>
+
+        <p>
+          Jellylet is a Blooket-style game made by Ethan32 and our staff,
+          including JJcuber. More updates are coming soon.
+        </p>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn-register"
+            onclick="location.href='register.html'"
+          >
+            Register
+          </button>
+
+          <button
+            type="button"
+            class="btn-login"
+            onclick="location.href='login.html'"
+          >
+            Login
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-jelly" aria-hidden="true">
+        <img
+          src="logo.png"
+          alt=""
+          onerror="this.src='BreakfastPack.webp'"
+        />
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Falling Blooks animation -->
+  <script>
+    (function spawnFallingBlooks() {
+      const layer = document.getElementById("fall-layer");
+      if (!layer) return;
+
+      const srcs = ["logo.png", "BreakfastPack.webp"];
+      const count = 10;
+
+      for (let i = 0; i < count; i++) {
+        const img = document.createElement("img");
+
+        img.className = "fall-blook";
+        img.src = srcs[i % srcs.length];
+        img.alt = "";
+
+        img.style.left = Math.random() * 92 + "%";
+        img.style.animationDuration = 8 + Math.random() * 8 + "s";
+        img.style.animationDelay = Math.random() * 6 + "s";
+        img.style.width = 40 + Math.random() * 40 + "px";
+
+        img.onerror = function () {
+          this.style.display = "none";
+        };
+
+        layer.appendChild(img);
+      }
+    })();
+  </script>
+
+  <!-- Jellylet live announcements and events -->
+  <script>
+    (function () {
+      if (window.__jellyletLiveControls) return;
+      window.__jellyletLiveControls = true;
+
+      let lastAnnouncement = "";
+      let lastEvent = "";
+      let overlay = null;
+
+      const style = document.createElement("style");
+
+      style.textContent = `
+        .jl-live-banner {
+          position: fixed;
+          inset: 0;
+          z-index: 99999;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 24px;
+          background: rgba(0,0,0,.88);
+          backdrop-filter: blur(9px);
+          color: white;
+        }
+
+        .jl-live-inner {
+          max-width: 900px;
+          font-family: Nunito, sans-serif;
+          font-weight: 1000;
+          font-size: clamp(30px,6vw,76px);
+          line-height: 1.12;
+          text-shadow: 0 5px 30px #000;
+          animation: jl-pop .55s cubic-bezier(.2,1.6,.3,1);
+        }
+
+        .jl-live-name {
+          display: block;
+          font-size: .48em;
+          margin-bottom: 18px;
+          background: linear-gradient(
+            90deg,
+            red, orange, yellow, lime, cyan, blue, violet, red
+          );
+          background-size: 300% 100%;
+          color: transparent;
+          background-clip: text;
+          -webkit-background-clip: text;
+          animation: jl-rainbow 2s linear infinite;
+        }
+
+        .jl-live-close {
+          margin-top: 24px;
+          border: 0;
+          border-radius: 14px;
+          padding: 12px 22px;
+          font-weight: 900;
+          cursor: pointer;
+        }
+
+        .jl-rainbow-event {
+          position: fixed;
+          inset: 0;
+          z-index: 9998;
+          pointer-events: none;
+          background: linear-gradient(
+            120deg,
+            rgba(255,0,80,.12),
+            rgba(255,180,0,.12),
+            rgba(0,255,100,.12),
+            rgba(0,160,255,.12),
+            rgba(180,0,255,.12)
+          );
+          background-size: 400% 400%;
+          animation: jl-event 7s ease infinite;
+        }
+
+        .jl-event-label {
+          position: fixed;
+          z-index: 9999;
+          top: 12px;
+          left: 50%;
+          transform: translateX(-50%);
+          padding: 9px 18px;
+          border-radius: 999px;
+          background: rgba(0,0,0,.72);
+          font-weight: 1000;
+          letter-spacing: 1px;
+          color: white;
+          text-shadow: 0 0 12px #fff;
+          animation: jl-pulse 1.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes jl-rainbow {
+          to { background-position: 300% 0; }
+        }
+
+        @keyframes jl-event {
+          0%,100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+
+        @keyframes jl-pop {
+          from {
+            transform: scale(.65);
+            opacity: 0;
+          }
+          to {
+            transform: scale(1);
+            opacity: 1;
+          }
+        }
+
+        @keyframes jl-pulse {
+          to {
+            filter: hue-rotate(180deg);
+            transform: translateX(-50%) scale(1.05);
+          }
+        }
+      `;
+
+      document.head.append(style);
+
+      async function update() {
+        try {
+          const r = await fetch("/api/live-state", {
+            cache: "no-store"
+          });
+
+          if (!r.ok) return;
+
+          const state = await r.json();
+
+          if (
+            state.announcement &&
+            state.announcement.updatedAt !== lastAnnouncement
+          ) {
+            lastAnnouncement = state.announcement.updatedAt;
+
+            overlay?.remove();
+
+            overlay = document.createElement("div");
+            overlay.className = "jl-live-banner";
+
+            const inner = document.createElement("div");
+            inner.className = "jl-live-inner";
+
+            const by = document.createElement("span");
+            by.className = "jl-live-name";
+            by.textContent = state.announcement.by || "Ethan32";
+
+            const msg = document.createElement("div");
+            msg.textContent = state.announcement.message;
+
+            const close = document.createElement("button");
+            close.className = "jl-live-close";
+            close.textContent = "CLOSE";
+            close.onclick = () => overlay.remove();
+
+            inner.append(by, msg, close);
+            overlay.append(inner);
+            document.body.append(overlay);
+          }
+
+          if (!state.announcement && overlay) {
+            overlay.remove();
+            overlay = null;
+          }
+
+          const ev = state.event;
+
+          if (ev && ev.updatedAt !== lastEvent) {
+            lastEvent = ev.updatedAt;
+
+            document.querySelector(".jl-rainbow-event")?.remove();
+            document.querySelector(".jl-event-label")?.remove();
+
+            const bg = document.createElement("div");
+            bg.className = "jl-rainbow-event";
+
+            const label = document.createElement("div");
+            label.className = "jl-event-label";
+            label.textContent = ev.title || "RAINBOW EVENT";
+
+            document.body.append(bg, label);
+          }
+
+          if (!ev) {
+            document.querySelector(".jl-rainbow-event")?.remove();
+            document.querySelector(".jl-event-label")?.remove();
+            lastEvent = "";
+          }
+
+        } catch (e) {
+          console.warn("Live state unavailable", e);
+        }
+      }
+
+      const token = localStorage.getItem("jellyletOwnerToken");
+
+      function heartbeat() {
+        if (token) {
+          fetch("/api/presence", {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + token
+            }
+          }).catch(() => {});
+        }
+      }
+
+      update();
+      heartbeat();
+
+      setInterval(update, 3000);
+      setInterval(heartbeat, 15000);
+
+    })();
+  </script>
+
+</body>
+</html>
+

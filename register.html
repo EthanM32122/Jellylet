@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register — Jellylet</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Titan+One&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div class="fall-layer" id="fall-layer" aria-hidden="true"></div>
+  <div class="page">
+    <header class="topbar">
+      <a href="index.html"><img src="logo.png" alt="Logo" class="logo-img" onerror="this.src='BreakfastPack.webp'" /></a>
+      <h1>Jellylet</h1>
+    </header>
+    <div class="auth-card">
+      <h1>Register</h1>
+      <label for="username">Username</label>
+      <input id="username" type="text" placeholder="Username" autocomplete="username" />
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="Password" autocomplete="new-password" />
+      <button type="button" class="btn" onclick="register()">Create account</button>
+      <a href="login.html">Already have an account? Login</a>
+    </div>
+  </div>
+  <script>
+    async function register() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      if (!username || !password) { alert("Please fill in all fields"); return; }
+      if (username.length > 30 || password.length < 3) { alert("Username must be 30 characters or less and password must be at least 3 characters."); return; }
+      try {
+        const response = await fetch('/api/register', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Registration failed');
+        localStorage.setItem("currentUser", result.user?.username || username);
+        if (result.token) localStorage.setItem("jellyletOwnerToken", result.token);
+        location.href = "dashboard.html";
+      } catch (error) { alert(error.message || 'Could not connect to Jellylet.'); }
+    }
+    (function () {
+      const layer = document.getElementById("fall-layer");
+      if (!layer) return;
+      const srcs = ["logo.png", "BreakfastPack.webp"];
+      for (let i = 0; i < 10; i++) {
+        const img = document.createElement("img");
+        img.className = "fall-blook";
+        img.src = srcs[i % srcs.length];
+        img.alt = "";
+        img.style.left = Math.random() * 92 + "%";
+        img.style.animationDuration = 7 + Math.random() * 7 + "s";
+        img.style.animationDelay = Math.random() * 5 + "s";
+        img.style.width = 40 + Math.random() * 40 + "px";
+        img.onerror = function () { this.style.display = "none"; };
+        layer.appendChild(img);
+      }
+    })();
+  </script>
+<script>(function(){if(window.__jellyletPresenceHeartbeat)return;window.__jellyletPresenceHeartbeat=true;const token=localStorage.getItem('jellyletOwnerToken');if(!token)return;function ping(){fetch('/api/presence',{method:'POST',headers:{Authorization:'Bearer '+token}}).catch(()=>{})}ping();setInterval(ping,15000)})();</script>
+
+</body>
+</html>
