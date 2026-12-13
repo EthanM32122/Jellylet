@@ -169,7 +169,7 @@ function addMsg(m) {
 function addMany(list) {
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   list.forEach(addMsg);
-  while (log.children.length > 200) log.firstElementChild.remove();
+  while (log.children.length > 1000) log.firstElementChild.remove();
   if (stick) log.scrollTop = log.scrollHeight;
 }
 
@@ -226,6 +226,14 @@ document.getElementById('form').addEventListener('submit', async e => {
     badgeArtConfig = badgeConfig && badgeConfig.art && typeof badgeConfig.art === 'object' ? badgeConfig.art : {};
     badgeDefinitionsConfig = badgeConfig && badgeConfig.definitions && typeof badgeConfig.definitions === 'object' ? badgeConfig.definitions : {};
   } catch (e) { badgeArtConfig = {}; }
+  // Load the full saved chat history before opening the live connection.
+  // The WebSocket history is also deduplicated by message ID, so reconnects never erase or repeat messages.
+  try {
+    const history = await call('/api/chat');
+    if (Array.isArray(history)) addMany(history);
+  } catch (historyError) {
+    showErr('Could not load saved chat history: ' + historyError.message);
+  }
   beat(); pollOnline(); connectChat();
 })();
 </script>
