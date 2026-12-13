@@ -266,6 +266,7 @@
       let accountBadges = [];
       let serverBadgeOrder = null;
       let serverBadgeArt = {};
+      let serverBadgeDefinitions = {};
       try {
         const response = await fetch('/api/user/' + encodeURIComponent(user), { cache: 'no-store' });
         if (response.ok) {
@@ -284,6 +285,7 @@
           const badgeConfig = await badgeConfigResponse.json();
           if (Array.isArray(badgeConfig.order)) serverBadgeOrder = badgeConfig.order;
           if (badgeConfig.art && typeof badgeConfig.art === 'object') serverBadgeArt = badgeConfig.art;
+          if (badgeConfig.definitions && typeof badgeConfig.definitions === 'object') serverBadgeDefinitions = badgeConfig.definitions;
         }
       } catch (error) { console.error("Could not load badge order:", error); }
       const ORDER = Object.keys(RARITIES);
@@ -334,8 +336,9 @@
         chatterbox:   { name: "Chatterbox", mark: "...", color: "#b79cff", desc: "Sent 10 chat messages.",     lockedDesc: "Send 10 messages in Chat." },
         shiny:        { name: "Shiny",      mark: "\u2605", color: "#6ef3ff", desc: "Unlocked a chroma blook.", lockedDesc: "Pull a chroma blook." }
       };
+      Object.entries(serverBadgeDefinitions).forEach(([id,def])=>{if(!def||!def.name)return;const existing=BADGE_DEFS[id]||{};BADGE_DEFS[id]={...existing,name:def.name,desc:def.description||existing.desc||'',lockedDesc:def.description||existing.lockedDesc||'',img:serverBadgeArt[id]||existing.img||'',mark:existing.mark||'★',color:existing.color||'#ffb347'};});
       const DEFAULT_BADGE_ORDER = ["shiny","chatterbox","first-pack","og","verified","jellytuber","moderator","developer","coowner","owner"];
-      const BADGE_ORDER = [...new Set([...(Array.isArray(serverBadgeOrder) ? serverBadgeOrder : []), ...DEFAULT_BADGE_ORDER])].filter(id => BADGE_DEFS[id]);
+      const BADGE_ORDER = [...new Set([...(Array.isArray(serverBadgeOrder) ? serverBadgeOrder : []), ...DEFAULT_BADGE_ORDER, ...Object.keys(BADGE_DEFS)])].filter(id => BADGE_DEFS[id]);
 
       // Hover (or tap) a badge to see its name and description.
       const _tip = (function () {
@@ -456,7 +459,7 @@
       playerResults.id='playerResults';
       searchWrap.append(playerSearch,playerResults);
       document.getElementById('root').append(searchWrap);
-      function appendPublicBadges(parent,badges){if(!Array.isArray(badges)||!badges.length)return;const wrap=el('div','public-player-badges');const names={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'};badges.forEach(id=>{if(names[id])wrap.append(el('span','public-player-badge',names[id]))});if(wrap.childNodes.length)parent.append(wrap)}
+      function appendPublicBadges(parent,badges){if(!Array.isArray(badges)||!badges.length)return;const wrap=el('div','public-player-badges');badges.forEach(id=>{const def=BADGE_DEFS[id];if(def)wrap.append(el('span','public-player-badge',def.name))});if(wrap.childNodes.length)parent.append(wrap)}
       // Search public player profiles without exposing passwords or private account data.
       let playerTimer=null;
       playerSearch.addEventListener('input',()=>{clearTimeout(playerTimer);const q=playerSearch.value.trim();playerResults.replaceChildren();if(!q)return;playerTimer=setTimeout(async()=>{try{const r=await fetch('/api/players?q='+encodeURIComponent(q),{cache:'no-store'});const list=await r.json();playerResults.replaceChildren();list.forEach(p=>{const b=el('button','player-result');b.type='button';if(p.pfp){const im=new Image();im.src=p.pfp;im.alt='';im.onerror=()=>im.remove();b.append(im)}b.append(el('span','',p.username));appendPublicBadges(b,p.badges);b.onclick=()=>{playerResults.replaceChildren();const card=el('section','player-result-card');const head=el('div','player-result-head');const im=new Image();im.alt=p.username+' profile picture';im.src=p.pfp||JELLY_LOGO;im.onerror=()=>{im.src=JELLY_LOGO};head.append(im,el('strong','',p.username));appendPublicBadges(head,p.badges);card.append(head,el('h2','player-profile-title','Player Stats'));const ps=p.stats||{};const ownBlooks=Array.isArray(p.blooks)?p.blooks.length:0;const rows=[['Tokens',Number(ps.tokens??p.tokens)||0,'#ffd23f'],['Packs opened',Number(ps.packs)||0,'#ff7b9c'],['Blooks unlocked',Number(ps.blooksUnlocked)||ownBlooks,'#7dffb0'],['Total blooks owned',Number(ps.totalBlooksOwned)||0,'#5ee0ff'],['Messages sent',Number(ps.messages)||0,'#b79cff'],['Best blook',ps.bestBlook||'None yet',ps.bestRarity&&RARITIES[ps.bestRarity]?RARITIES[ps.bestRarity]:'#ffffff']];const statGrid=el('div','player-public-stats');rows.forEach(([label,value,accent])=>{const cell=el('div','player-public-stat');cell.style.setProperty('--accent',accent);cell.append(el('span','',label),el('strong','',typeof value==='number'?value.toLocaleString():value));statGrid.append(cell)});card.append(statGrid);if(!p.stats||!Object.keys(p.stats).length)card.append(el('small','player-profile-note','Some older stats will appear after this player visits Stats again.'));playerResults.append(card)};playerResults.append(b)});if(!list.length)playerResults.append(el('div','player-result-card','No players found.'))}catch(e){console.error('Player search failed',e)}},180)});
