@@ -378,7 +378,7 @@
       const BADGES = BADGE_ORDER.map(id => {
         const def = BADGE_DEFS[id];
         return {
-          id: id, name: def.name, img: def.img, mark: def.mark, color: def.color, desc: def.desc,
+          id: id, name: def.name, img: serverBadgeArt[id] || def.img, mark: def.mark, color: def.color, desc: def.desc,
           lockedDesc: def.lockedDesc,
           has: () => assigned.includes(id)
         };
