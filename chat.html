@@ -217,8 +217,42 @@ document.getElementById('form').addEventListener('submit', async e => {
   } catch (e2) { showErr('Could not send: ' + e2.message); }
 });
 
-// Load badge artwork before opening the socket so history renders with the correct images.
-beat(); pollOnline();
+// Start the live connection immediately when the Chat page opens.
+// Buffer incoming messages briefly until badge artwork is ready to render.
+beat();
+pollOnline();
+
+let badgeConfigReady = false;
+const pendingLiveMessages = [];
+
+function handleLiveMessage(message) {
+  if (!badgeConfigReady) {
+    pendingLiveMessages.push(message);
+    return;
+  }
+  if (message.type === 'history') addMany(message.messages || []);
+  if (message.type === 'message' && message.message) addMany([message.message]);
+}
+
+function connectChat() {
+  const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socket = new WebSocket(scheme + '//' + location.host + '/ws/chat');
+  socket.addEventListener('message', event => {
+    try {
+      const data = JSON.parse(event.data);
+      handleLiveMessage(data);
+      showErr('');
+    } catch (error) { showErr('Received an invalid chat update.'); }
+  });
+  socket.addEventListener('close', () => {
+    showErr('Chat disconnected. Reconnecting...');
+    setTimeout(connectChat, 2500);
+  });
+  socket.addEventListener('error', () => socket.close());
+}
+
+// Connect first so the chat starts opening immediately; load page data in parallel.
+connectChat();
 
 (async () => {
   const jobs = await Promise.allSettled([
@@ -243,14 +277,18 @@ beat(); pollOnline();
     badgeDefinitionsConfig = {};
   }
 
+  badgeConfigReady = true;
+
   if (jobs[2].status === 'fulfilled' && Array.isArray(jobs[2].value)) {
     addMany(jobs[2].value);
   } else if (jobs[2].status === 'rejected') {
     showErr('Could not load saved chat history: ' + (jobs[2].reason && jobs[2].reason.message || 'Server error') + '. Live chat will still try to connect.');
   }
 
-  // Wait until badge artwork config is ready before rendering WebSocket history.
-  connectChat();
+  if (pendingLiveMessages.length) {
+    pendingLiveMessages.forEach(handleLiveMessage);
+    pendingLiveMessages.length = 0;
+  }
 })();
 </script>
 </body>
