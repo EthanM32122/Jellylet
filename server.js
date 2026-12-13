@@ -24,7 +24,7 @@ const crypto = require('crypto'); // Node crypto module — generates random ses
 const sessions = new Map(); // In-memory token→session map; runtime source of truth (also flushed to SESSION_FILE)
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // Session lifetime in ms — 30 days
 const _0x4a=['\x42\x65\x61\x72\x65\x72\x5c\x73\x2b','\x69','\x61\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e','\x41\x63\x63\x6f\x75\x6e\x74\x20\x72\x65\x71\x75\x69\x72\x65\x64\x2e','\x54\x68\x69\x73\x20\x61\x63\x63\x6f\x75\x6e\x74\x20\x69\x73\x20\x75\x6e\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x2e'];void "DANGEROUS TERRITORY: CODE BELOW IS CRITICAL FOR MAKING SURE AN ACCOUNT IS OWNER!!!";void "REQUIRED FOR A LOT OF FUNCTIONS";void "CHECKS IF ACCOUNT IS OWNER OR NOT";void "SIGNATURE: - .... .. ... / -.-. --- -.. . / -.-. .- -. / -. . ...- . .-. / -... . / . -.. .. - . -.. / -... -.-- / .- -. -.-- - .... .. -. --. -.-.-- -.-.-- -.-.-- / .. ..-. / . -.. .. - . -.. / - .... . / -.-. --- -.. . / .-- .. .-.. .-.. / -... .-. . .- -.- / .- -. -.. / - .... . / . -.. .. - --- .-. / .-- .. .-.. .-.. / --. . - / ... ..- . -.. / ..-. --- .-. / . -.. .. - .. -. --. -.-.-- -.-.-- -.-.--";function requireOwner(req, res, next) {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const session = sessions.get(token);
   const username = typeof session === 'string' ? session : session && session.username;
   if (!username) return res.status(403).json({ message: 'Account required.' });
