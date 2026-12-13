@@ -140,7 +140,7 @@ function addMsg(m) {
     s.className = 'badge';
     if (/\.(png|jpe?g|gif|webp|svg)$/i.test(icon) || /^https?:/.test(icon)) {
       const i = document.createElement('img'); i.src = icon; s.appendChild(i);
-    } else { s.textContent = icon; }
+    } else { const labels={og:'OG',verified:'Verified',jellytuber:'Jellytuber',moderator:'Moderator',developer:'Developer',coowner:'Co-owner',owner:'Owner','first-pack':'First Pack',chatterbox:'Chatterbox',shiny:'Shiny'}; s.textContent = labels[icon] || icon; }
     head.appendChild(s);
   });
 
