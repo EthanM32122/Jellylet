@@ -17,7 +17,8 @@ const JSON_FILE = path.join(DATA_DIR, 'accounts.json'); // Absolute path to the 
 const CHAT_FILE = path.join(DATA_DIR, 'chat-messages.json'); // Absolute path to the shared chat-messages JSON log
 const SESSION_FILE = path.join(DATA_DIR, 'sessions.json'); // Absolute path to the persisted session-token JSON file
 const BADGE_ORDER_FILE = path.join(DATA_DIR, 'badge-order.json'); // Persistent owner-managed badge display order
-const BADGE_ART_FILE = path.join(DATA_DIR, 'badge-art.json'); // Persistent owner-uploaded badge artwork
+const BADGE_ART_FILE = path.join(DATA_DIR, 'badge-art.json');
+const BADGE_DEFS_FILE = path.join(DATA_DIR, 'badge-definitions.json'); // Persistent owner-uploaded badge artwork
 const OWNER_USERNAME = process.env.OWNER_USERNAME || 'Ethan32'; // Canonical owner username — env-overridable so deploys can rename without code changes
 const crypto = require('crypto'); // Node crypto module — generates random session tokens and event-drop IDs via randomBytes
 const sessions = new Map(); // In-memory token→session map; runtime source of truth (also flushed to SESSION_FILE)
@@ -402,27 +403,31 @@ app.post('/api/admin/create-user', requireOwner, (req, res) => {
 // ============================================================================
 const DEFAULT_BADGE_ORDER = ["shiny","chatterbox","first-pack","og","verified","jellytuber","moderator","developer","coowner","owner"];
 
+const DEFAULT_BADGE_DEFS = { og:{name:'OG',description:'One of the original Jellylet players.'},verified:{name:'Verified',description:'A verified Jellylet account.'},jellytuber:{name:'Jellytuber',description:'A Jellylet content creator.'},moderator:{name:'Moderator',description:'Helps keep Jellylet safe.'},developer:{name:'Developer',description:'Works on Jellylet.'},coowner:{name:'Co-owner',description:'Co-owner of Jellylet.'},owner:{name:'Owner',description:'Owner of Jellylet.'},'first-pack':{name:'First Pack',description:'Opened the first Jellylet pack.'},chatterbox:{name:'Chatterbox',description:'A chat community member.'},shiny:{name:'Shiny',description:'Unlocked a chroma Blook.'} };
+function readBadgeDefs() { try { const saved=JSON.parse(fs.readFileSync(BADGE_DEFS_FILE,'utf8')); return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{}; } catch(e) { return {}; } }
+function allBadgeDefs() { return {...DEFAULT_BADGE_DEFS,...readBadgeDefs()}; }
 function readBadgeArt() { try { const saved=JSON.parse(fs.readFileSync(BADGE_ART_FILE,'utf8')); return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{}; } catch(e) { return {}; } }
 
 function readBadgeOrder() {
   try {
     const saved = JSON.parse(fs.readFileSync(BADGE_ORDER_FILE, 'utf8'));
     if (!Array.isArray(saved)) return DEFAULT_BADGE_ORDER;
-    const valid = saved.filter((id, i) => DEFAULT_BADGE_ORDER.includes(id) && saved.indexOf(id) === i);
-    return [...valid, ...DEFAULT_BADGE_ORDER.filter(id => !valid.includes(id))];
+    const allowed = new Set([...DEFAULT_BADGE_ORDER,...Object.keys(readBadgeDefs())]);
+    const valid = saved.filter((id, i) => allowed.has(id) && saved.indexOf(id) === i);
+    return [...valid, ...DEFAULT_BADGE_ORDER.filter(id => !valid.includes(id)), ...Object.keys(readBadgeDefs()).filter(id=>!valid.includes(id))];
   } catch (e) { return DEFAULT_BADGE_ORDER; }
 }
 
 // Public dashboard/chat badge order; only the owner can change it.
 app.get('/api/badges/config', (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ order: readBadgeOrder(), art: readBadgeArt() });
+  res.json({ order: readBadgeOrder(), art: readBadgeArt(), definitions: allBadgeDefs() });
 });
 
 
 app.put('/api/admin/badges/art', requireOwner, (req, res) => {
   if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can upload badge art.' });
-  const allowed=['og','verified','jellytuber','moderator','developer','coowner','owner','first-pack','chatterbox','shiny'];
+  const allowed=Object.keys(allBadgeDefs());
   const id=String(req.body.id||''), image=req.body.image;
   if(!allowed.includes(id)) return res.status(400).json({message:'Unknown badge.'});
   const art=readBadgeArt();
@@ -433,12 +438,37 @@ app.put('/api/admin/badges/art', requireOwner, (req, res) => {
   res.json({message:image===''?'Badge art removed.':'Badge art uploaded.'});
 });
 
+
+app.put('/api/admin/badges/definitions', requireOwner, (req, res) => {
+  if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({message:'Only the owner can manage badges.'});
+  const defs=allBadgeDefs();
+  const {id,name,description,remove}=req.body||{};
+  if (remove) {
+    if (DEFAULT_BADGE_DEFS[id]) return res.status(400).json({message:'Built-in badges cannot be deleted; you can edit them.'});
+    if (!defs[id]) return res.status(404).json({message:'Badge not found.'});
+    delete defs[id]; const art=readBadgeArt(); delete art[id]; writeJsonAtomic(BADGE_ART_FILE,art);
+    const order=readBadgeOrder().filter(x=>x!==id); writeJsonAtomic(BADGE_ORDER_FILE,order);
+    const users=readUsers(); users.forEach(u=>{if(Array.isArray(u.badges))u.badges=u.badges.filter(x=>x!==id)}); writeUsers(users);
+  } else {
+    const badgeId=String(id||'').trim().toLowerCase();
+    if(!/^[a-z0-9][a-z0-9_-]{1,31}$/.test(badgeId)) return res.status(400).json({message:'Badge ID must be 2–32 letters, numbers, dashes, or underscores.'});
+    const cleanName=String(name||'').trim().slice(0,40), cleanDescription=String(description||'').trim().slice(0,180);
+    if(!cleanName||!cleanDescription) return res.status(400).json({message:'Enter a badge name and description.'});
+    if(!DEFAULT_BADGE_DEFS[badgeId]&&!defs[badgeId]&&Object.keys(defs).length>=100) return res.status(400).json({message:'Badge limit reached (100).'});
+    defs[badgeId]={name:cleanName,description:cleanDescription};
+    const order=readBadgeOrder(); if(!order.includes(badgeId)) order.push(badgeId); writeJsonAtomic(BADGE_ORDER_FILE,order);
+  }
+  writeJsonAtomic(BADGE_DEFS_FILE, Object.fromEntries(Object.entries(defs).filter(([id])=>!DEFAULT_BADGE_DEFS[id])));
+  res.json({message:remove?'Badge deleted.':'Badge saved.',definitions:allBadgeDefs(),order:readBadgeOrder()});
+});
+
 app.put('/api/admin/badges/order', requireOwner, (req, res) => {
   if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can change badge order.' });
   const order = req.body && req.body.order;
-  if (!Array.isArray(order) || order.length !== DEFAULT_BADGE_ORDER.length ||
-      new Set(order).size !== DEFAULT_BADGE_ORDER.length ||
-      order.some(id => !DEFAULT_BADGE_ORDER.includes(id))) {
+  const allowedOrder = [...DEFAULT_BADGE_ORDER,...Object.keys(readBadgeDefs())];
+  if (!Array.isArray(order) || order.length !== allowedOrder.length ||
+      new Set(order).size !== allowedOrder.length ||
+      order.some(id => !allowedOrder.includes(id))) {
     return res.status(400).json({ message: 'Choose every badge exactly once.' });
   }
   writeJsonAtomic(BADGE_ORDER_FILE, order);
@@ -453,7 +483,7 @@ app.post('/api/admin/user-data', requireOwner, (req, res) => {
   if (!u) return res.status(404).json({ message: 'User not found.' });
   if (req.body.badges !== undefined) {
     // Badges must be a subset of the allowed list, no duplicates, no oversized arrays
-    const allowed = ['og', 'verified', 'jellytuber', 'moderator', 'developer', 'coowner', 'owner', 'first-pack', 'chatterbox', 'shiny'];
+    const allowed = Object.keys(allBadgeDefs());
     if (!Array.isArray(req.body.badges) || req.body.badges.length > allowed.length || req.body.badges.some(x => !allowed.includes(x))) {
       return res.status(400).json({ message: 'Invalid badge selection.' });
     }
