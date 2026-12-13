@@ -363,16 +363,31 @@ app.post('/api/profile/stats', (req, res) => {
 // ADMIN: LIST ALL USERS
 // ============================================================================
 app.get('/api/admin/users', (req, res) => {
-  // Returns every user with password stripped — NOTE: the auth check is broken (`requester.toLowerCase()!==requester.toLowerCase()` is always false), so ANY valid session passes
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   const requester = sessions.get(token);
-  if (!requester || requester.toLowerCase() !== requester.toLowerCase()) {
-    // Intended owner-only check but the comparison is a tautology — effectively only requires a valid session
+  if (!requester || String(requester).toLowerCase() !== OWNER_USERNAME.toLowerCase()) {
     return res.status(403).json({ message: 'Owner access required.' });
   }
-  const users = readUsers();
+  // Keep the user list lightweight: large uploaded Blook/PFP data belongs in the detail request.
   res.set('Cache-Control', 'no-store');
-  res.json(users.map(({ password, ...safeUser }) => safeUser)); // strip passwords before responding
+  res.json(readUsers().map(u => ({
+    username: u.username, role: u.role || 'user',
+    tokens: Number(u.tokens) || 0,
+    badges: Array.isArray(u.badges) ? u.badges : []
+  })));
+});
+
+app.get('/api/admin/user/:username', (req, res) => {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const requester = sessions.get(token);
+  if (!requester || String(requester).toLowerCase() !== OWNER_USERNAME.toLowerCase()) {
+    return res.status(403).json({ message: 'Owner access required.' });
+  }
+  const user = readUsers().find(u => u.username.toLowerCase() === String(req.params.username || '').toLowerCase());
+  if (!user) return res.status(404).json({ message: 'Account not found.' });
+  const { password, ...safeUser } = user;
+  res.set('Cache-Control', 'no-store');
+  res.json(safeUser);
 });
 
 // ===========================================================================
