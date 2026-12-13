@@ -947,7 +947,7 @@ server.on('upgrade', (request, socket, head) => {
 
 chatSockets.on('connection', client => {
   const users = readUsers();
-  const messages = readChat().slice(-50).map(message => formatChatMessage(message, users));
+  const messages = readChat().slice(-1000).map(message => formatChatMessage(message, users));
   client.send(JSON.stringify({ type: 'history', messages }));
 });
 
