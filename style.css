@@ -400,29 +400,23 @@ body {
 }
 
 .sidebar {
-  width: 230px;
+  width: 150px;
+  min-width: 150px;
   min-height: 100vh;
-  background: rgba(0,0,0,.42);
-  border-right: 1px solid rgba(255,255,255,.12);
-  padding: 22px 12px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #333333;
+  border-right: 1px solid rgba(255,255,255,.08);
+  padding: 10px 5px;
   position: sticky;
   top: 0;
   height: 100vh;
   display: flex;
   flex-direction: column;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .sidebar .title {
-  padding: 0 12px 18px;
-  font-size: 1.5rem;
-  background-image: linear-gradient(90deg,#fff,#ffd36a,#ff6b6b,#fff);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shift-colors 4s linear infinite;
+  display: none;
 }
 
 @keyframes shift-colors {
@@ -436,27 +430,53 @@ body {
 }
 
 .sidebar-nav a {
-  color: white;
-  font-size: 15px;
+  color: #f5f5f5;
+  font-size: 14px;
   display: flex;
   align-items: center;
-  padding: 12px 14px;
-  margin-bottom: 4px;
-  border-radius: 12px;
+  gap: 7px;
+  padding: 5px 4px;
+  margin: 0;
+  min-height: 30px;
+  border-radius: 0;
   text-decoration: none;
   font-family: "Nunito", sans-serif;
   font-weight: 800;
-  transition: background .15s, transform .15s var(--ease);
+  white-space: nowrap;
+  transition: background .12s, color .12s;
 }
 
+.sidebar-nav a::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  flex: 0 0 17px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.sidebar-nav a[href*="dashboard"]::before { content: "📊"; }
+.sidebar-nav a[href*="leaderboard"]::before { content: "🏆"; }
+.sidebar-nav a[href*="chat"]::before { content: "🗨️"; }
+.sidebar-nav a[href*="clan"]::before { content: "⚔️"; }
+.sidebar-nav a[href*="market"]::before { content: "🏪"; }
+.sidebar-nav a[href*="blook"]::before { content: "📚"; }
+.sidebar-nav a[href*="inventory"]::before { content: "🎒"; }
+.sidebar-nav a[href*="bazaar"]::before { content: "🔨"; }
+.sidebar-nav a[href*="news"]::before { content: "📰"; }
+.sidebar-nav a[href*="credits"]::before { content: "♥️"; }
+.sidebar-nav a[href*="settings"]::before { content: "⚙️"; }
+
 .sidebar-nav a:hover {
-  background: rgba(255,255,255,.12);
-  transform: translateX(3px);
+  background: #414141;
+  color: #fff;
+  transform: none;
 }
 
 .sidebar-nav a.active {
-  background: rgba(255,255,255,.2);
-  box-shadow: inset 3px 0 0 white;
+  background: #414141;
+  box-shadow: none;
 }
 
 .sidebar-nav a.logout {
@@ -629,11 +649,12 @@ body {
   .sidebar {
     position: static;
     width: 100%;
+    min-width: 0;
     min-height: auto;
     height: auto;
     border-right: none;
     border-bottom: 1px solid rgba(255,255,255,.12);
-    padding: 14px 12px;
+    padding: 8px 10px;
   }
 
   .sidebar-nav {
@@ -644,7 +665,7 @@ body {
 
   .sidebar-nav a {
     margin-bottom: 0;
-    padding: 10px 14px;
+    padding: 6px 8px;
   }
 
   .sidebar-nav a.logout {
