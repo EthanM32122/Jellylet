@@ -44,21 +44,8 @@ html::before {
   pointer-events: none;
   transform: rotate(-20deg);
   background-color: #ff1010;
-  background-image:
-    /* snow dots (different sizes so they look random) */
-    radial-gradient(circle, #fff 0 5px, transparent 6px),
-    radial-gradient(circle, #fff 0 5px, transparent 6px),
-    /* rounded green squares on red */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect x='4' y='4' width='52' height='52' rx='12' fill='%2322dd22'/%3E%3Crect x='64' y='64' width='52' height='52' rx='12' fill='%2322dd22'/%3E%3C/svg%3E");
-  background-size:
-    263px 197px,
-    181px 233px,
-    120px 120px;
-  background-position:
-    40px 30px,
-    120px 90px,
-    0 0;
-  animation: checker-drift 14s linear infinite;
+  background-image: none;
+  animation: none;
 }
 
 @keyframes checker-drift {
@@ -72,6 +59,7 @@ html::before {
 
 /* Snowy bottom */
 html::after {
+  display: none;
   content: "";
   position: fixed;
   z-index: -1;
@@ -92,9 +80,7 @@ html::after {
 body {
   font-family: "Titan One", "Segoe UI", system-ui, sans-serif;
   color: var(--text);
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.08), transparent 55%),
-    radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(0,0,0,.25) 100%);
+  background: #ff1010;
   background-attachment: fixed;
   overflow-x: hidden;
   position: relative;
@@ -456,17 +442,22 @@ body {
   line-height: 1;
 }
 
-.sidebar-nav a[href*="dashboard"]::before { content: "📊"; }
+/* Screenshot-style icons and compact labels. */
+.sidebar-nav a[href*="dashboard"]::before { content: "▥"; }
 .sidebar-nav a[href*="leaderboard"]::before { content: "🏆"; }
-.sidebar-nav a[href*="chat"]::before { content: "🗨️"; }
-.sidebar-nav a[href*="clan"]::before { content: "⚔️"; }
-.sidebar-nav a[href*="market"]::before { content: "🏪"; }
-.sidebar-nav a[href*="blook"]::before { content: "📚"; }
-.sidebar-nav a[href*="inventory"]::before { content: "🎒"; }
-.sidebar-nav a[href*="bazaar"]::before { content: "🔨"; }
-.sidebar-nav a[href*="news"]::before { content: "📰"; }
-.sidebar-nav a[href*="credits"]::before { content: "♥️"; }
-.sidebar-nav a[href*="settings"]::before { content: "⚙️"; }
+.sidebar-nav a[href*="chat"]::before { content: "☁"; }
+.sidebar-nav a[href*="clan"]::before { content: "⚔"; }
+.sidebar-nav a[href*="market"]::before { content: "▣"; }
+.sidebar-nav a[href*="blook"], .sidebar-nav a[href*="collection"] { }
+.sidebar-nav a[href*="blook"]::before, .sidebar-nav a[href*="collection"]::before { content: "▣"; }
+.sidebar-nav a[href*="inventory"]::before { content: "▣"; }
+.sidebar-nav a[href*="bazaar"], .sidebar-nav a[href*="baazar"] { }
+.sidebar-nav a[href*="bazaar"]::before, .sidebar-nav a[href*="baazar"]::before { content: "⚒"; }
+.sidebar-nav a[href*="news"]::before { content: "▤"; }
+.sidebar-nav a[href*="credits"]::before { content: "♥"; }
+.sidebar-nav a[href*="settings"]::before { content: "⚙"; }
+.sidebar-nav a[href*="wheel"]::before { content: "◉"; }
+.sidebar-nav a[href*="logout"]::before { content: "↪"; }
 
 .sidebar-nav a:hover {
   background: #414141;
