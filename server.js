@@ -767,12 +767,16 @@ app.get('/api/chat', (req, res) => {
 // CHAT POST ROUTE
 // ============================================================================
 app.post('/api/message/send', (req, res) => {
-  const username = String(req.body.username || '').trim();
+  // Resolve the sender from the same login token used by /api/me; never trust a client-supplied username.
+  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const session = sessions.get(token);
+  const username = typeof session === 'string' ? session : session && session.username;
+  if (!username) return res.status(401).json({ message: 'Your session expired. Please log in again.' });
   const message = String(req.body.message || '').trim();
   if (message.length < 1 || message.length > 200) return res.status(400).json({ message: 'Enter a message (up to 200 characters).' });
   const users = readUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
   const now = Date.now();
-  if (!account) return res.status(401).json({ message: 'Please log in again.' });
+  if (!account) return res.status(401).json({ message: 'Your account was not found. Please log in again.' });
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
   const item = formatChatMessage({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), username: account.username, message, ts: now }, users, badgeData);
   const messages = readChat();
