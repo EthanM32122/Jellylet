@@ -112,6 +112,9 @@ async function call(url, body) {
   return res.json();
 }
 
+let badgeArtConfig = {};
+fetch('/api/badges/config',{cache:'no-store'}).then(r=>r.json()).then(cfg=>{badgeArtConfig=cfg.art||{};}).catch(()=>{});
+
 function addMsg(m) {
   if (seen.has(m.id)) return;
   seen.add(m.id);
@@ -136,6 +139,7 @@ function addMsg(m) {
 
   (m.badges || []).forEach(b => {
     const icon = typeof b === 'object' ? (b.icon || b.name) : b;
+    const customArt = badgeArtConfig[icon];
     const s = document.createElement('span');
     s.className = 'badge';
     if (/\.(png|jpe?g|gif|webp|svg)$/i.test(icon) || /^https?:/.test(icon)) {
