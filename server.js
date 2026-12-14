@@ -784,17 +784,33 @@ app.post('/api/owner/approve-delete', requireOwner, (req, res) => {
 // ============================================================================
 // CHAT HELPERS
 // ============================================================================
-const readChat = () => {
-  // Reads chat-messages.json; returns [] on missing/corrupt (only logs non-ENOENT errors)
+// Keep recent chat in memory so every history request and WebSocket connection does
+// not synchronously parse the entire JSON file on the Node event loop.
+const readChatFromDisk = () => {
   try {
     const data = JSON.parse(fs.readFileSync(CHAT_FILE, 'utf8'));
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(data) ? data.slice(-1000) : [];
   } catch (error) {
     if (error.code !== 'ENOENT') console.error('Could not read chat database:', error.message);
     return [];
   }
 };
-const writeChat = (messages) => writeJsonAtomic(CHAT_FILE, messages); // Atomic chat-file write
+let chatCache = readChatFromDisk();
+const readChat = () => chatCache;
+
+// Serialize asynchronous atomic writes. The event loop stays free while chat is
+// persisted, and queued snapshots ensure rapid consecutive sends cannot overwrite
+// a newer message with an older snapshot.
+let chatWriteQueue = Promise.resolve();
+const writeChat = (messages) => {
+  const snapshot = JSON.stringify(messages.slice(-1000), null, 2);
+  chatWriteQueue = chatWriteQueue.then(async () => {
+    const temp = CHAT_FILE + '.tmp';
+    await fs.promises.writeFile(temp, snapshot);
+    await fs.promises.rename(temp, CHAT_FILE);
+  });
+  return chatWriteQueue;
+};
 
 const formatChatMessage = (message, users, badgeData) => {
   const account = users.find(user => user.username.toLowerCase() === String(message.name || message.username || '').toLowerCase());
@@ -871,14 +887,25 @@ app.post('/api/message/send', (req, res) => {
   if (!account) return res.status(401).json({ message: 'Your account was not found. Please log in again.' });
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
   const item = formatChatMessage({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), username: account.username, message, ts: now }, users, badgeData);
-  const messages = readChat();
-  messages.push({ id: item.id, name: item.username, text: item.message, ts: item.ts });
-  writeChat(messages.slice(-1000));
-  const event = JSON.stringify({ type: 'message', message: item });
-  for (const client of chatSockets.clients) {
-    if (client.readyState === WebSocket.OPEN) client.send(event);
-  }
-  res.status(201).json(item);
+  chatCache.push({ id: item.id, name: item.username, text: item.message, ts: item.ts });
+  if (chatCache.length > 1000) chatCache = chatCache.slice(-1000);
+
+  // Persist asynchronously instead of blocking all other players while the
+  // chat JSON file is rewritten. Only acknowledge a send after it is saved.
+  writeChat(chatCache).then(() => {
+    const event = JSON.stringify({ type: 'message', message: item });
+    for (const client of chatSockets.clients) {
+      if (client.readyState === WebSocket.OPEN) {
+        if (client.bufferedAmount < 1024 * 1024) client.send(event);
+      }
+    }
+    if (!res.headersSent) res.status(201).json(item);
+  }).catch(error => {
+    console.error('Could not save chat message:', error.message);
+    // Keep the message in memory and tell the sender persistence failed so they
+    // can retry after the server storage issue is resolved.
+    if (!res.headersSent) res.status(503).json({ message: 'Chat is temporarily busy saving messages. Please try again.' });
+  });
 });
 
 // ============================================================================
