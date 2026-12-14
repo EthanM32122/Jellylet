@@ -324,7 +324,7 @@ app.post('/api/settings/request-delete', (req, res) => {
 app.post('/api/profile/pfp', (req, res) => {
   // Allows logged-in user to set their PFP from a base64 data URL — validates prefix and size
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const username = sessions.get(token);
+  const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please log in again.' });
   const image = req.body && req.body.pfp;
   if (typeof image !== 'string' || (image !== '' && (!/^data:image\/[a-z0-9.+-]+;base64,/i.test(image) || image.length > 5500000))) {
@@ -375,10 +375,10 @@ app.get('/api/players', (req, res) => {
 app.post('/api/profile/stats', (req, res) => {
   // Allows a logged-in user to publish sanitized/clamped public stats (packs, messages, tokens, blooks, best blook)
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const username = sessions.get(token);
+  const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please log in again.' });
   const users = readUsers();
-  const u = users.find(x => x.username.toLowerCase() === username.toLowerCase());
+  const u = users.find(x => x.username.toLowerCase() === String(username).toLowerCase());
   if (!u) return res.status(404).json({ message: 'Account not found.' });
   const input = req.body && req.body.stats && typeof req.body.stats === 'object' ? req.body.stats : {};
   const safe = {
@@ -458,8 +458,8 @@ app.put('/api/admin/market/custom', requireOwner, (req, res) => {
 // ============================================================================
 app.get('/api/admin/users', (req, res) => {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const requester = sessions.get(token);
-  if (!requester || !isAdminUsername(getSessionUsername(token) || requester)) {
+  const requester = getSessionUsername(token);
+  if (!requester || !isAdminUsername(requester)) {
     return res.status(403).json({ message: 'Owner access required.' });
   }
   // Keep the user list lightweight: large uploaded Blook/PFP data belongs in the detail request.
@@ -1030,7 +1030,7 @@ app.get('/api/online-count', (req, res) => {
 app.get('/api/event/drop', (req, res) => {
   // Issues a new random drop — only works during an active 'blook-rain' event; expires in 15s
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const username = sessions.get(token);
+  const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please log in again.' });
   const event = readLive().event;
   if (!event || event.type !== 'blook-rain') return res.status(404).json({ message: 'No Blook event is active.' });
@@ -1048,7 +1048,7 @@ app.get('/api/event/drop', (req, res) => {
 app.post('/api/event/claim', (req, res) => {
   // Redeems a drop id for tokens — validates expiry, event generation, and single-claim per player
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const username = sessions.get(token);
+  const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please log in again.' });
   const id = String(req.body.id || ''), drop = eventDrops.get(id), event = readLive().event;
   if (!drop || drop.expires < Date.now() || !event || event.type !== 'blook-rain' || event.updatedAt !== drop.eventAt) {
