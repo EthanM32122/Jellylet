@@ -415,10 +415,10 @@ app.get('/api/admin/users', (req, res) => {
 });
 
 app.get('/api/admin/user/:username', (req, res) => {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const requester = sessions.get(token);
-  if (!requester || String(requester).toLowerCase() !== OWNER_USERNAME.toLowerCase()) {
-    return res.status(403).json({ message: 'Owner access required.' });
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const requester = getSessionUsername(token);
+  if (!requester || !isAdminUsername(requester)) {
+    return res.status(403).json({ message: 'Admin access required.' });
   }
   const user = readUsers().find(u => u.username.toLowerCase() === String(req.params.username || '').toLowerCase());
   if (!user) return res.status(404).json({ message: 'Account not found.' });
@@ -492,7 +492,7 @@ app.put('/api/admin/badges/art', requireOwner, (req, res) => {
 
 
 app.put('/api/admin/badges/definitions', requireOwner, (req, res) => {
-  if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({message:'Only the owner can manage badges.'});
+  if (!isAdminUsername(req.username)) return res.status(403).json({message:'Admin access required.'});
   const defs=allBadgeDefs();
   const {id,name,description,remove}=req.body||{};
   if (remove) {
@@ -515,7 +515,7 @@ app.put('/api/admin/badges/definitions', requireOwner, (req, res) => {
 });
 
 app.put('/api/admin/badges/order', requireOwner, (req, res) => {
-  if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can change badge order.' });
+  if (!isAdminUsername(req.username)) return res.status(403).json({ message: 'Admin access required.' });
   const order = req.body && req.body.order;
   const allowedOrder = [...DEFAULT_BADGE_ORDER,...Object.keys(readBadgeDefs())];
   if (!Array.isArray(order) || order.length !== allowedOrder.length ||
@@ -529,7 +529,7 @@ app.put('/api/admin/badges/order', requireOwner, (req, res) => {
 
 app.post('/api/admin/user-data', requireOwner, (req, res) => {
   // Admin-only bulk update of a target user's badges/tokens/customBlooks/pfp with per-field validation
-  if (req.body.badges !== undefined && String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can grant badges.' });
+  if (req.body.badges !== undefined && !isAdminUsername(req.username)) return res.status(403).json({ message: 'Admin access required.' });
   const users = readUsers();
   const u = users.find(x => x.username.toLowerCase() === String(req.body.targetUsername || '').toLowerCase());
   if (!u) return res.status(404).json({ message: 'User not found.' });
@@ -805,8 +805,7 @@ app.get('/api/chat', (req, res) => {
 app.post('/api/message/send', (req, res) => {
   // Resolve the sender from the same login token used by /api/me; never trust a client-supplied username.
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-  const session = sessions.get(token);
-  const username = typeof session === 'string' ? session : session && session.username;
+  const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Your session expired. Please log in again.' });
   const message = String(req.body.message || '').trim();
   if (message.length < 1 || message.length > 200) return res.status(400).json({ message: 'Enter a message (up to 200 characters).' });
