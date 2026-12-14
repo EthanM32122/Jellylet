@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Titan+One&display=swap');
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css');
 
 /* ---------- RESET ---------- */
 *,
@@ -462,19 +463,19 @@ body {
   line-height: 1;
 }
 .sidebar-nav a .ico { display: none !important; }
-.sidebar-nav a[href*="dashboard"]::before { content: "\\f080"; }
-.sidebar-nav a[href*="leaderboard"]::before { content: "\\f091"; }
-.sidebar-nav a[href*="chat"]::before { content: "\\f086"; }
-.sidebar-nav a[href*="clans"]::before { content: "\\f132"; }
-.sidebar-nav a[href*="market"]::before { content: "\\f54e"; }
+.sidebar-nav a[href*="dashboard"]::before { content: "\f080"; }
+.sidebar-nav a[href*="leaderboard"]::before { content: "\f091"; }
+.sidebar-nav a[href*="chat"]::before { content: "\f086"; }
+.sidebar-nav a[href*="clans"]::before { content: "\f132"; }
+.sidebar-nav a[href*="market"]::before { content: "\f54e"; }
 .sidebar-nav a[href*="collection"]::before,
-.sidebar-nav a[href*="blooks"]::before { content: "\\f0b1"; }
-.sidebar-nav a[href*="inventory"]::before { content: "\\f06b"; }
-.sidebar-nav a[href*="bazaar"]::before { content: "\\f6e3"; }
-.sidebar-nav a[href*="news"]::before { content: "\\f1ea"; }
-.sidebar-nav a[href*="credits"]::before { content: "\\f004"; }
-.sidebar-nav a[href*="settings"]::before { content: "\\f013"; }
-.sidebar-nav a[href*="admin"]::before { content: "\\f505"; }
+.sidebar-nav a[href*="blooks"]::before { content: "\f0b1"; }
+.sidebar-nav a[href*="inventory"]::before { content: "\f06b"; }
+.sidebar-nav a[href*="bazaar"]::before { content: "\f6e3"; }
+.sidebar-nav a[href*="news"]::before { content: "\f1ea"; }
+.sidebar-nav a[href*="credits"]::before { content: "\f004"; }
+.sidebar-nav a[href*="settings"]::before { content: "\f013"; }
+.sidebar-nav a[href*="admin"]::before { content: "\f505"; }
 
 .sidebar-nav a:hover,
 .sidebar-nav a.active {
@@ -485,7 +486,7 @@ body {
 }
 
 .sidebar-nav a.logout { margin-top: auto; }
-.sidebar-nav a.logout::before { content: "\\f2f5"; }
+.sidebar-nav a.logout::before { content: "\f2f5"; }
 
 /* ---------- SOCIAL LINKS (sidebar) ---------- */
 .socials {
