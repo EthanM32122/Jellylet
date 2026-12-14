@@ -525,14 +525,19 @@
         card.appendChild(rarity);
         card.appendChild(el("div", "cost", Number(limitedBlook.cost).toLocaleString() + " tokens"));
         card.appendChild(el("div", "muted", "Available until " + new Date(limitedBlook.endsAt).toLocaleString()));
-        const buy = el("button", "limited-buy", "Buy Limited Blook");
-        buy.disabled = tokens < Number(limitedBlook.cost);
+        const buy = el("button", "limited-buy", Number(owned[limitedBlook.name] || 0) >= 1 ? "Already Owned" : "Buy Limited Blook");
+        buy.disabled = tokens < Number(limitedBlook.cost) || Number(owned[limitedBlook.name] || 0) >= 1;
         buy.onclick = buyLimitedBlook;
         const actions = el("div", "pack-actions"); actions.appendChild(buy); card.appendChild(actions);
         limitedEl.appendChild(card);
       }
 
       function buyLimitedBlook() {
+        if (limitedBlook && Number(owned[limitedBlook.name] || 0) >= 1) {
+          toast("You can only own one of this Limited Blook per account.");
+          renderLimitedBlook();
+          return;
+        }
         if (!limitedBlook || Number(limitedBlook.endsAt) <= Date.now()) {
           limitedBlook = null; renderLimitedBlook(); toast("This Limited Blook has expired."); return;
         }
