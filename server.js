@@ -29,7 +29,7 @@ const _0x4a=['\x42\x65\x61\x72\x65\x72\x5c\x73\x2b','\x69','\x61\x75\x74\x68\x6f
 }
 
 function requireOwner(req, res, next) {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
   if (!username) return res.status(403).json({ message: 'Account required.' });
   const account = readUsers().find(user => user.username.toLowerCase() === String(username).toLowerCase());
