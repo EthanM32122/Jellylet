@@ -857,7 +857,7 @@ const formatChatMessage = (message, users, badgeData) => {
 
 // Keep the signed-in player's token balance synchronized with the server.
 app.post('/api/profile/balance', (req, res) => {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please log in again.' });
   const amount = Number(req.body.tokens);
