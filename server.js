@@ -804,12 +804,14 @@ const readChat = () => chatCache;
 let chatWriteQueue = Promise.resolve();
 const writeChat = (messages) => {
   const snapshot = JSON.stringify(messages.slice(-1000), null, 2);
-  chatWriteQueue = chatWriteQueue.then(async () => {
+  // Recover the queue after a failed disk write so later messages can still save.
+  const task = chatWriteQueue.catch(() => {}).then(async () => {
     const temp = CHAT_FILE + '.tmp';
     await fs.promises.writeFile(temp, snapshot);
     await fs.promises.rename(temp, CHAT_FILE);
   });
-  return chatWriteQueue;
+  chatWriteQueue = task;
+  return task;
 };
 
 const formatChatMessage = (message, users, badgeData) => {
