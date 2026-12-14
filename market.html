@@ -56,6 +56,7 @@
     }
 
     .pack-card button:disabled { filter: grayscale(1); opacity: 0.6; cursor: not-allowed; transform: none; }
+    .limited-market{max-width:980px;margin:18px 0 24px}.limited-market>h2{font-family:"Titan One",sans-serif;font-weight:400;color:#ffd34d;text-shadow:0 2px 0 #7c4c00}.limited-buy{background:linear-gradient(135deg,#fff0a6,#ffc400 55%,#d99000)!important;color:#392300!important;font-weight:1000!important;box-shadow:0 3px 0 #9a6500,0 0 18px #ffc40055}
 
     /* Blook art with fallback */
     .art {
@@ -171,7 +172,7 @@
         <h1>Market</h1>
         <div class="tokens"><span class="coin"></span><span id="tokens">0</span></div>
       </div>
-      <div class="pack-grid" id="packs"></div>
+      <section class="limited-market"><h2>Limited Blook</h2><div class="pack-grid" id="limitedBlook"></div></section><div class="pack-grid" id="packs"></div>
     </main>
   </div>
 
@@ -179,7 +180,7 @@
   <div class="toast" id="toast" role="status"></div>
 
   <script>
-    window.addEventListener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", async () => {
       /* GUARD:START */
       const JELLY_LOGO = "data:image/webp;base64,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";
       function jellyMod(name) {
@@ -307,7 +308,7 @@
         "x-gel-color-pencil": "data:image/webp;base64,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"
       };
 
-      const PACKS = [{
+      let PACKS = [{
         id: "dinner",
         name: "Dinner Pack",
         cost: 25,
@@ -398,6 +399,17 @@
         ]
       }];
 
+      // Load packs and the current Limited Blook published from Admin.
+      let limitedBlook = null;
+      try {
+        const response = await fetch('/api/market/custom', { cache: 'no-store' });
+        if (response.ok) {
+          const custom = await response.json();
+          if (Array.isArray(custom.packs)) PACKS = PACKS.concat(custom.packs);
+          if (custom.limitedBlook && Number(custom.limitedBlook.endsAt) > Date.now()) limitedBlook = custom.limitedBlook;
+        }
+      } catch (e) { console.warn('Could not load admin market items:', e); }
+
       /* ---------- Storage ---------- */
       function read(key, fallback) {
         try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; }
@@ -416,7 +428,7 @@
 
       /* ---------- Helpers ---------- */
       const $ = id => document.getElementById(id);
-      const tokenEl = $("tokens"), packsEl = $("packs"), overlay = $("overlay"), modal = $("modal");
+      const tokenEl = $("tokens"), packsEl = $("packs"), limitedEl = $("limitedBlook"), overlay = $("overlay"), modal = $("modal");
 
       function el(tag, cls, text) {
         const e = document.createElement(tag);
@@ -479,6 +491,7 @@
       /* ---------- Shop ---------- */
       function renderShop() {
         packsEl.replaceChildren();
+        renderLimitedBlook();
         PACKS.forEach(pack => {
           const card = el("div", "pack-card");
           card.appendChild(packArt(pack));
@@ -495,6 +508,50 @@
           card.appendChild(actions);
           packsEl.appendChild(card);
         });
+      }
+
+      function renderLimitedBlook() {
+        if (!limitedEl) return;
+        limitedEl.replaceChildren();
+        if (!limitedBlook || Number(limitedBlook.endsAt) <= Date.now()) {
+          limitedEl.appendChild(el("p", "muted", "No Limited Blook is available right now."));
+          return;
+        }
+        const card = el("div", "pack-card");
+        card.appendChild(art(limitedBlook, 120));
+        card.appendChild(el("h2", "", limitedBlook.name));
+        const rarity = el("div", "r-label", String(limitedBlook.rarity).toUpperCase());
+        rarity.style.setProperty("--rc", RARITIES[limitedBlook.rarity].color);
+        card.appendChild(rarity);
+        card.appendChild(el("div", "cost", Number(limitedBlook.cost).toLocaleString() + " tokens"));
+        card.appendChild(el("div", "muted", "Available until " + new Date(limitedBlook.endsAt).toLocaleString()));
+        const buy = el("button", "limited-buy", "Buy Limited Blook");
+        buy.disabled = tokens < Number(limitedBlook.cost);
+        buy.onclick = buyLimitedBlook;
+        const actions = el("div", "pack-actions"); actions.appendChild(buy); card.appendChild(actions);
+        limitedEl.appendChild(card);
+      }
+
+      function buyLimitedBlook() {
+        if (!limitedBlook || Number(limitedBlook.endsAt) <= Date.now()) {
+          limitedBlook = null; renderLimitedBlook(); toast("This Limited Blook has expired."); return;
+        }
+        const price = Math.max(0, Number(limitedBlook.cost) || 0);
+        if (tokens < price) { toast("Not enough tokens"); return; }
+        tokens -= price;
+        const prize = { name: limitedBlook.name, rarity: limitedBlook.rarity, img: limitedBlook.img, fit: "contain", clear: true };
+        owned[prize.name] = (owned[prize.name] || 0) + 1;
+        saveAll();
+        const box = el("div", "reveal");
+        box.appendChild(art(prize, 150));
+        box.appendChild(el("h3", "", prize.name));
+        const r = el("p", "r-label", String(prize.rarity).toUpperCase());
+        r.style.setProperty("--rc", RARITIES[prize.rarity].color);
+        box.appendChild(r);
+        box.appendChild(el("p", "", "Limited Blook purchased!"));
+        const done = el("button", "btn btn-login", "Done"); done.onclick = closeModal;
+        const actions = el("div", "modal-actions"); actions.appendChild(done);
+        openModal(box, actions);
       }
 
       function showContents(pack) {
