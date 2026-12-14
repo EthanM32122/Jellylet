@@ -71,7 +71,7 @@
   let socket = null;
   let reconnectTimer = null;
   let reconnectDelay = 1200;
-  let sending = false;
+  let pendingSends = 0;
 
   function showError(message) {
     err.textContent = message || '';
@@ -147,33 +147,12 @@
   function renderMessages(messages) {
     const stickToBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 100;
     if (Array.isArray(messages)) messages.forEach(renderMessage);
-    while (log.querySelectorAll('.msg').length > 500) log.querySelector('.msg')?.remove();
+    while (log.querySelectorAll('.msg').length > 300) log.querySelector('.msg')?.remove();
     const empty = document.getElementById('empty');
-    if (empty) empty.remove();
+    if (empty && log.querySelector('.msg')) empty.remove();
     if (stickToBottom) log.scrollTop = log.scrollHeight;
   }
 
-  async function loadHistory() {
-    try {
-      const config = await api('/api/badges/config');
-      badgeArt = config && config.art && typeof config.art === 'object' ? config.art : {};
-    } catch (_) { badgeArt = {}; }
-    try {
-      const messages = await api('/api/chat');
-      renderMessages(messages);
-      if (!messages.length && !log.querySelector('.msg')) {
-        const empty = document.createElement('div');
-        empty.id = 'empty';
-        empty.textContent = 'No messages yet. Say hello!';
-        empty.style.display = 'block';
-        log.appendChild(empty);
-      }
-    } catch (error) {
-      showError('Could not load chat history: ' + error.message);
-      const empty = document.getElementById('empty');
-      if (empty) { empty.textContent = 'Chat history could not load. You can still try sending a message.'; empty.style.display = 'block'; }
-    }
-  }
 
   function connect() {
     if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
@@ -185,8 +164,15 @@
     socket.addEventListener('message', event => {
       try {
         const packet = JSON.parse(event.data);
-        if (packet.type === 'history') renderMessages(packet.messages);
-        else if (packet.type === 'message') renderMessages([packet.message]);
+        if (packet.type === 'history') {
+          renderMessages(packet.messages);
+          if (!log.querySelector('.msg')) {
+            let empty = document.getElementById('empty');
+            if (!empty) { empty = document.createElement('div'); empty.id = 'empty'; log.appendChild(empty); }
+            empty.textContent = 'No messages yet. Say hello!';
+            empty.style.display = 'block';
+          }
+        } else if (packet.type === 'message') renderMessages([packet.message]);
       } catch (_) { showError('A chat update could not be displayed.'); }
     });
     socket.addEventListener('close', () => {
@@ -221,14 +207,15 @@
   document.getElementById('form').addEventListener('submit', async event => {
     event.preventDefault();
     const message = input.value.trim();
-    if (!message || sending) return;
+    if (!message) return;
 
-    sending = true;
-    send.disabled = true;
-    send.textContent = 'Sending…';
+    // Do not lock the composer while a previous message is being saved.
+    // Every send gets its own pending bubble and request.
 
     // Show the message immediately instead of waiting for the server round trip.
     const tempId = 'pending-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    pendingSends++;
+    send.textContent = 'Sending…';
     const optimistic = {
       id: tempId,
       username: 'You',
@@ -265,16 +252,15 @@
       showError('Could not send message: ' + error.message);
       input.focus();
     } finally {
-      sending = false;
+      pendingSends = Math.max(0, pendingSends - 1);
+      send.textContent = pendingSends ? 'Sending…' : 'Send';
       send.disabled = false;
-      send.textContent = 'Send';
     }
   });
 
   // Start realtime chat immediately; fetch saved history separately so a slow API
   // response cannot prevent the socket from connecting or sending.
   connect();
-  loadHistory();
   updateOnline();
   heartbeat();
 })();
