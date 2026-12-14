@@ -37,7 +37,7 @@
       a.append(ico, document.createTextNode(l[1]));
       nav.appendChild(a);
     });
-    var user = (localStorage.getItem('currentUser') || '').toLowerCase();
+    var user = (localStorage.getItem('currentUser') || '').trim().toLowerCase();
     if (user === 'ethan32') {
       var ad = document.createElement('a');
       ad.href = 'admin.html';
