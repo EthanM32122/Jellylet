@@ -922,6 +922,9 @@ app.post('/api/message/send', (req, res) => {
   if (!account) return res.status(401).json({ message: 'Your account was not found. Please log in again.' });
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
   const item = formatChatMessage({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), username: account.username, message, ts: now }, users, badgeData);
+  // Merge the latest persisted history before appending so messages aren't lost
+  // if a returning visitor is served by a different app instance.
+  readChat();
   chatCache.push({ id: item.id, name: item.username, text: item.message, ts: item.ts });
   if (chatCache.length > CHAT_HISTORY_LIMIT) chatCache = chatCache.slice(-CHAT_HISTORY_LIMIT);
 
