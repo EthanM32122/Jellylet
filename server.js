@@ -786,10 +786,11 @@ app.post('/api/owner/approve-delete', requireOwner, (req, res) => {
 // ============================================================================
 // Keep recent chat in memory so every history request and WebSocket connection does
 // not synchronously parse the entire JSON file on the Node event loop.
+const CHAT_HISTORY_LIMIT = 100; // Automatically retain only the newest 100 messages.
 const readChatFromDisk = () => {
   try {
     const data = JSON.parse(fs.readFileSync(CHAT_FILE, 'utf8'));
-    return Array.isArray(data) ? data.slice(-1000) : [];
+    return Array.isArray(data) ? data.slice(-CHAT_HISTORY_LIMIT) : [];
   } catch (error) {
     if (error.code !== 'ENOENT') console.error('Could not read chat database:', error.message);
     return [];
@@ -803,7 +804,7 @@ const readChat = () => chatCache;
 // a newer message with an older snapshot.
 let chatWriteQueue = Promise.resolve();
 const writeChat = (messages) => {
-  const snapshot = JSON.stringify(messages.slice(-1000));
+  const snapshot = JSON.stringify(messages.slice(-CHAT_HISTORY_LIMIT));
   // Recover the queue after a failed disk write so later messages can still save.
   const task = chatWriteQueue.catch(() => {}).then(async () => {
     const temp = CHAT_FILE + '.tmp';
@@ -871,7 +872,7 @@ app.get('/api/chat', (req, res) => {
   const users = readUsers();
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
   // Bound history to the newest 300 messages to keep the first chat render responsive.
-  res.json(readChat().slice(-300).map(message => formatChatMessage(message, users, badgeData)));
+  res.json(readChat().slice(-CHAT_HISTORY_LIMIT).map(message => formatChatMessage(message, users, badgeData)));
 });
 
 // ============================================================================
@@ -890,7 +891,7 @@ app.post('/api/message/send', (req, res) => {
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
   const item = formatChatMessage({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), username: account.username, message, ts: now }, users, badgeData);
   chatCache.push({ id: item.id, name: item.username, text: item.message, ts: item.ts });
-  if (chatCache.length > 1000) chatCache = chatCache.slice(-1000);
+  if (chatCache.length > CHAT_HISTORY_LIMIT) chatCache = chatCache.slice(-CHAT_HISTORY_LIMIT);
 
   // Persist asynchronously instead of blocking all other players while the
   // chat JSON file is rewritten. Only acknowledge a send after it is saved.
@@ -1079,7 +1080,7 @@ server.on('upgrade', (request, socket, head) => {
 chatSockets.on('connection', client => {
   const users = readUsers();
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
-  const messages = readChat().slice(-300).map(message => formatChatMessage(message, users, badgeData));
+  const messages = readChat().slice(-CHAT_HISTORY_LIMIT).map(message => formatChatMessage(message, users, badgeData));
   client.send(JSON.stringify({ type: 'history', messages }));
 });
 
