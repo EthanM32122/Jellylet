@@ -1047,6 +1047,7 @@ app.post('/api/event/claim', (req, res) => {
   const amount = rewards[drop.rarity], users = readUsers(), user = users.find(u => u.username.toLowerCase() === username.toLowerCase());
   if (!user) return res.status(404).json({ message: 'Player not found.' });
   user.tokens = (Number(user.tokens) || 0) + amount;
+  user.tokensUpdatedAt = Date.now();
   writeUsers(users);
   eventClaims.add(key);
   res.json({ message: '+' + amount + ' tokens! ' + drop.rarity.toUpperCase() + ' Blook collected.', tokens: amount, rarity: drop.rarity });
@@ -1072,7 +1073,7 @@ app.post('/api/admin/reward-online', requireOwner, (req, res) => {
   for (const name of online) {
     const u = users.find(x => x.username.toLowerCase() === name.toLowerCase());
     if (!u) continue; // online-but-deleted users skipped
-    if (type === 'tokens' || type === 'both') u.tokens = (Number(u.tokens) || 0) + tokens;
+    if (type === 'tokens' || type === 'both') { u.tokens = (Number(u.tokens) || 0) + tokens; u.tokensUpdatedAt = Date.now(); }
     if (type === 'blook' || type === 'both') {
       if (!Array.isArray(u.rewardedBlooks)) u.rewardedBlooks = [];
       u.rewardedBlooks.push(blookName);
