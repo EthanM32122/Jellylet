@@ -283,8 +283,8 @@
     }
   });
 
-  // Start realtime chat immediately; fetch saved history separately so a slow API
-  // response cannot prevent the socket from connecting or sending.
+  // Start realtime chat immediately. The socket supplies history; the REST
+  // history endpoint is only used as a fallback when WebSockets are unavailable.
   connect();
   updateOnline();
   heartbeat();
