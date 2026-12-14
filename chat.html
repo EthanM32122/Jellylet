@@ -74,6 +74,25 @@
   let pendingSends = 0;
   let historyLoaded = false;
   let historyFallbackStarted = false;
+  const CHAT_CACHE_KEY = 'jellylet_chat_history_v1';
+
+  function saveLocalHistory(messages) {
+    try {
+      const previous = JSON.parse(localStorage.getItem(CHAT_CACHE_KEY) || '[]');
+      const merged = new Map();
+      [...(Array.isArray(previous) ? previous : []), ...(Array.isArray(messages) ? messages : [])]
+        .filter(message => message && message.id != null && !String(message.id).startsWith('pending-'))
+        .forEach(message => merged.set(String(message.id), message));
+      localStorage.setItem(CHAT_CACHE_KEY, JSON.stringify([...merged.values()].slice(-100)));
+    } catch (_) {}
+  }
+
+  function loadLocalHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CHAT_CACHE_KEY) || '[]');
+      if (Array.isArray(saved)) renderMessages(saved.slice(-100), false);
+    } catch (_) {}
+  }
 
   function showError(message) {
     err.textContent = message || '';
@@ -146,7 +165,8 @@
     log.appendChild(row);
   }
 
-  function renderMessages(messages) {
+  function renderMessages(messages, persist = true) {
+    if (persist && Array.isArray(messages)) saveLocalHistory(messages);
     const stickToBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 100;
     if (Array.isArray(messages)) messages.forEach(renderMessage);
     while (log.querySelectorAll('.msg').length > 100) log.querySelector('.msg')?.remove();
@@ -283,8 +303,11 @@
     }
   });
 
-  // Start realtime chat immediately. The socket supplies history; the REST
-  // history endpoint is only used as a fallback when WebSockets are unavailable.
+  // Show the last locally cached messages immediately, then always refresh from
+  // the server. REST history is deliberately loaded even when WebSockets connect;
+  // the socket remains responsible for live messages and can safely deduplicate.
+  loadLocalHistory();
+  loadHistoryFallback();
   connect();
   updateOnline();
   heartbeat();
