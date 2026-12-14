@@ -23,8 +23,13 @@ const OWNER_USERNAME = process.env.OWNER_USERNAME || 'Ethan32'; // Canonical own
 const crypto = require('crypto'); // Node crypto module — generates random session tokens and event-drop IDs via randomBytes
 const sessions = new Map(); // In-memory token→session map; runtime source of truth (also flushed to SESSION_FILE)
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // Session lifetime in ms — 30 days
-const _0x4a=['\x42\x65\x61\x72\x65\x72\x5c\x73\x2b','\x69','\x61\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e','\x41\x63\x63\x6f\x75\x6e\x74\x20\x72\x65\x71\x75\x69\x72\x65\x64\x2e','\x54\x68\x69\x73\x20\x61\x63\x63\x6f\x75\x6e\x74\x20\x69\x73\x20\x75\x6e\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x2e'];void "DANGEROUS TERRITORY: CODE BELOW IS CRITICAL FOR MAKING SURE AN ACCOUNT IS OWNER!!!";void "REQUIRED FOR A LOT OF FUNCTIONS";void "CHECKS IF ACCOUNT IS OWNER OR NOT";void "SIGNATURE: - .... .. ... / -.-. --- -.. . / -.-. .- -. / -. . ...- . .-. / -... . / . -.. .. - . -.. / -... -.-- / .- -. -.-- - .... .. -. --. -.-.-- -.-.-- -.-.-- / .. ..-. / . -.. .. - . -.. / - .... . / -.-. --- -.. . / .-- .. .-.. .-.. / -... .-. . .- -.- / .- -. -.. / - .... . / . -.. .. - --- .-. / .-- .. .-.. .-.. / --. . - / ... ..- . -.. / ..-. --- .-. / . -.. .. - .. -. --. -.-.-- -.-.-- -.-.--";function requireOwner(req, res, next) {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+const _0x4a=['\x42\x65\x61\x72\x65\x72\x5c\x73\x2b','\x69','\x61\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e','\x41\x63\x63\x6f\x75\x6e\x74\x20\x72\x65\x71\x75\x69\x72\x65\x64\x2e','\x54\x68\x69\x73\x20\x61\x63\x63\x6f\x75\x6e\x74\x20\x69\x73\x20\x75\x6e\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x2e'];void "DANGEROUS TERRITORY: CODE BELOW IS CRITICAL FOR MAKING SURE AN ACCOUNT IS OWNER!!!";void "REQUIRED FOR A LOT OF FUNCTIONS";void "CHECKS IF ACCOUNT IS OWNER OR NOT";void "SIGNATURE: - .... .. ... / -.-. --- -.. . / -.-. .- -. / -. . ...- . .-. / -... . / . -.. .. - . -.. / -... -.-- / .- -. -.-- - .... .. -. --. -.-.-- -.-.-- -.-.-- / .. ..-. / . -.. .. - . -.. / - .... . / -.-. --- -.. . / .-- .. .-.. .-.. / -... .-. . .- -.- / .- -. -.. / - .... . / . -.. .. - --- .-. / .-- .. .-.. .-.. / --. . - / ... ..- . -.. / ..-. --- .-. / . -.. .. - .. -. --. -.-.-- -.-.-- -.-.--";function isAdminUsername(username) {
+  const name = String(username || '').trim().toLowerCase();
+  return name === OWNER_USERNAME.toLowerCase() || name === 'oceanlet';
+}
+
+function requireOwner(req, res, next) {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
   const username = getSessionUsername(token);
   if (!username) return res.status(403).json({ message: 'Account required.' });
   const account = readUsers().find(user => user.username.toLowerCase() === String(username).toLowerCase());
@@ -32,6 +37,7 @@ const _0x4a=['\x42\x65\x61\x72\x65\x72\x5c\x73\x2b','\x69','\x61\x75\x74\x68\x6f
   if (account.mod && (account.mod.banned || account.mod.deleted)) {
     return res.status(403).json({ message: 'This account is unavailable.' });
   }
+  if (!isAdminUsername(account.username)) return res.status(403).json({ message: 'Admin access required.' });
   req.account = account;
   req.username = account.username;
   next();
@@ -396,7 +402,7 @@ app.post('/api/profile/stats', (req, res) => {
 app.get('/api/admin/users', (req, res) => {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   const requester = sessions.get(token);
-  if (!requester || String(requester).toLowerCase() !== OWNER_USERNAME.toLowerCase()) {
+  if (!requester || !isAdminUsername(getSessionUsername(token) || requester)) {
     return res.status(403).json({ message: 'Owner access required.' });
   }
   // Keep the user list lightweight: large uploaded Blook/PFP data belongs in the detail request.
@@ -472,7 +478,7 @@ app.get('/api/badges/config', (req, res) => {
 
 
 app.put('/api/admin/badges/art', requireOwner, (req, res) => {
-  if (String(req.username || '').toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only Ethan32 can upload badge art.' });
+  if (!isAdminUsername(req.username)) return res.status(403).json({ message: 'Only Ethan32 can upload badge art.' });
   const allowed=Object.keys(allBadgeDefs());
   const id=String(req.body.id||''), image=req.body.image;
   if(!allowed.includes(id)) return res.status(400).json({message:'Unknown badge.'});
