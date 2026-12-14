@@ -803,7 +803,7 @@ const readChat = () => chatCache;
 // a newer message with an older snapshot.
 let chatWriteQueue = Promise.resolve();
 const writeChat = (messages) => {
-  const snapshot = JSON.stringify(messages.slice(-1000), null, 2);
+  const snapshot = JSON.stringify(messages.slice(-1000));
   // Recover the queue after a failed disk write so later messages can still save.
   const task = chatWriteQueue.catch(() => {}).then(async () => {
     const temp = CHAT_FILE + '.tmp';
