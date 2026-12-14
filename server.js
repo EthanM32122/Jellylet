@@ -784,7 +784,7 @@ app.get('/api/me', (req, res) => {
   const account = readUsers().find(user => user.username.toLowerCase() === username.toLowerCase());
   if (!account) return res.status(401).json({ message: 'Please log in again.' });
   res.set('Cache-Control', 'no-store');
-  res.json({ username: account.username, role: account.role, isAdmin: account.role === 'owner' || account.role === 'admin' });
+  res.json({ username: account.username, role: account.role, isAdmin: isAdminUsername(account.username) });
 });
 
 // ============================================================================
