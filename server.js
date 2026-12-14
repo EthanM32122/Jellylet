@@ -25,8 +25,7 @@ const sessions = new Map(); // In-memory token→session map; runtime source of 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // Session lifetime in ms — 30 days
 const _0x4a=['\x42\x65\x61\x72\x65\x72\x5c\x73\x2b','\x69','\x61\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e','\x41\x63\x63\x6f\x75\x6e\x74\x20\x72\x65\x71\x75\x69\x72\x65\x64\x2e','\x54\x68\x69\x73\x20\x61\x63\x63\x6f\x75\x6e\x74\x20\x69\x73\x20\x75\x6e\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x2e'];void "DANGEROUS TERRITORY: CODE BELOW IS CRITICAL FOR MAKING SURE AN ACCOUNT IS OWNER!!!";void "REQUIRED FOR A LOT OF FUNCTIONS";void "CHECKS IF ACCOUNT IS OWNER OR NOT";void "SIGNATURE: - .... .. ... / -.-. --- -.. . / -.-. .- -. / -. . ...- . .-. / -... . / . -.. .. - . -.. / -... -.-- / .- -. -.-- - .... .. -. --. -.-.-- -.-.-- -.-.-- / .. ..-. / . -.. .. - . -.. / - .... . / -.-. --- -.. . / .-- .. .-.. .-.. / -... .-. . .- -.- / .- -. -.. / - .... . / . -.. .. - --- .-. / .-- .. .-.. .-.. / --. . - / ... ..- . -.. / ..-. --- .-. / . -.. .. - .. -. --. -.-.-- -.-.-- -.-.--";function requireOwner(req, res, next) {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-  const session = sessions.get(token);
-  const username = typeof session === 'string' ? session : session && session.username;
+  const username = getSessionUsername(token);
   if (!username) return res.status(403).json({ message: 'Account required.' });
   const account = readUsers().find(user => user.username.toLowerCase() === String(username).toLowerCase());
   if (!account) return res.status(403).json({ message: 'Account required.' });
@@ -60,17 +59,36 @@ const createSession = (username) => {
 };
 
 const getSessionUsername = (token) => {
-  // Lazy session lookup with expiry enforcement — deletes+persists when expired, returns username or null
+  // Supports legacy string sessions while enforcing expiry for persistent session records.
   const session = sessions.get(token);
-  if (!session) return null; // unknown token
-  if (session.expiresAt <= Date.now()) {
-    // Expired — remove from memory and persist the removal
+  if (!session) return null;
+  if (typeof session === 'string') return session;
+  if (!session.username || !session.expiresAt || session.expiresAt <= Date.now()) {
     sessions.delete(token);
     writeSessions();
     return null;
   }
   return session.username;
 };
+
+// Restore valid sessions after a Railway restart so logged-in users keep working.
+try {
+  const savedSessions = JSON.parse(fs.readFileSync(SESSION_FILE, 'utf8'));
+  if (Array.isArray(savedSessions)) {
+    const now = Date.now();
+    savedSessions.forEach(record => {
+      if (record && record.token && record.username && Number(record.expiresAt) > now) {
+        sessions.set(String(record.token), {
+          username: String(record.username),
+          createdAt: Number(record.createdAt) || now,
+          expiresAt: Number(record.expiresAt)
+        });
+      }
+    });
+  }
+} catch (error) {
+  if (error.code !== 'ENOENT') console.error('Could not restore saved login sessions:', error.message);
+}
 
 // ============================================================================
 // ONE-TIME VOLUME MIGRATION
@@ -237,8 +255,8 @@ app.post('/api/login', (req, res) => {
     // Banned/deleted accounts cannot log in
     return res.status(403).json({ message: 'This account is unavailable.' });
   }
-  const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, matchedUser.username); // NOTE: stores raw username string, not the {expiresAt,...} object — inconsistent with createSession/getSessionUsername
+  // Use the same persistent, expiring session format as registration.
+  const token = createSession(matchedUser.username);
   res.status(200).json({ message: "Login successful", user: safeUser, token });
 });
 
@@ -755,8 +773,7 @@ const formatChatMessage = (message, users, badgeData) => {
 
 app.get('/api/me', (req, res) => {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-  const session = sessions.get(token);
-  const username = typeof session === 'string' ? session : session && session.username;
+  const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please log in again.' });
   const account = readUsers().find(user => user.username.toLowerCase() === username.toLowerCase());
   if (!account) return res.status(401).json({ message: 'Please log in again.' });
