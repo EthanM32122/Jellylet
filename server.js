@@ -419,6 +419,7 @@ app.get('/api/market/custom', (req, res) => {
 });
 app.put('/api/admin/market/custom', requireOwner, (req, res) => {
   const input = req.body || {};
+  if (Buffer.byteLength(JSON.stringify(input), 'utf8') > 10 * 1024 * 1024) return res.status(413).json({ message: 'Market uploads are too large. Use smaller images or fewer Blooks.' });
   if (!Array.isArray(input.packs) || input.packs.length > 30) return res.status(400).json({ message: 'Invalid pack list (maximum 30 custom packs).' });
   const cleanPacks = [];
   for (const raw of input.packs) {
