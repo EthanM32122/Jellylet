@@ -19,6 +19,7 @@ const SESSION_FILE = path.join(DATA_DIR, 'sessions.json'); // Absolute path to t
 const BADGE_ORDER_FILE = path.join(DATA_DIR, 'badge-order.json'); // Persistent owner-managed badge display order
 const BADGE_ART_FILE = path.join(DATA_DIR, 'badge-art.json');
 const BADGE_DEFS_FILE = path.join(DATA_DIR, 'badge-definitions.json'); // Persistent owner-uploaded badge artwork
+const MARKET_CONFIG_FILE = path.join(DATA_DIR, 'market-customizations.json'); // Admin-created packs and limited-time Blooks
 const OWNER_USERNAME = process.env.OWNER_USERNAME || 'Ethan32'; // Canonical owner username — env-overridable so deploys can rename without code changes
 const crypto = require('crypto'); // Node crypto module — generates random session tokens and event-drop IDs via randomBytes
 const sessions = new Map(); // In-memory token→session map; runtime source of truth (also flushed to SESSION_FILE)
@@ -394,6 +395,61 @@ app.post('/api/profile/stats', (req, res) => {
   writeUsers(users);
   res.set('Cache-Control', 'no-store');
   res.json({ ok: true });
+});
+
+// ============================================================================
+// ADMIN-MANAGED MARKET CONTENT
+// ============================================================================
+const MARKET_RARITIES = new Set(['uncommon','rare','epic','legendary','chroma','mystical','unique']);
+function readMarketConfig() {
+  try {
+    const saved = JSON.parse(fs.readFileSync(MARKET_CONFIG_FILE, 'utf8'));
+    return { packs: Array.isArray(saved.packs) ? saved.packs : [], limitedBlook: saved.limitedBlook && typeof saved.limitedBlook === 'object' ? saved.limitedBlook : null };
+  } catch (e) { return { packs: [], limitedBlook: null }; }
+}
+function validMarketImage(value) {
+  return typeof value === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/i.test(value) && value.length <= 5500000;
+}
+app.get('/api/market/custom', (req, res) => {
+  const config = readMarketConfig();
+  const now = Date.now();
+  if (config.limitedBlook && Number(config.limitedBlook.endsAt) <= now) config.limitedBlook = null;
+  res.set('Cache-Control', 'no-store');
+  res.json(config);
+});
+app.put('/api/admin/market/custom', requireOwner, (req, res) => {
+  const input = req.body || {};
+  if (!Array.isArray(input.packs) || input.packs.length > 30) return res.status(400).json({ message: 'Invalid pack list (maximum 30 custom packs).' });
+  const cleanPacks = [];
+  for (const raw of input.packs) {
+    const name = String(raw && raw.name || '').trim().slice(0, 50);
+    const cost = Number(raw && raw.cost);
+    if (!name || !Number.isFinite(cost) || cost < 0 || cost > 100000000 || !validMarketImage(raw.img)) return res.status(400).json({ message: 'Each pack needs a name, valid price, and pack-front image.' });
+    if (!Array.isArray(raw.blooks) || raw.blooks.length < 1 || raw.blooks.length > 40) return res.status(400).json({ message: 'Each pack needs 1–40 Blooks.' });
+    const blooks = [];
+    for (const b of raw.blooks) {
+      const bname = String(b && b.name || '').trim().slice(0, 40);
+      const rarity = String(b && b.rarity || '');
+      if (!bname || !MARKET_RARITIES.has(rarity) || !validMarketImage(b.img)) return res.status(400).json({ message: 'Every Blook needs a name, valid rarity, and uploaded image.' });
+      blooks.push({ name: bname, rarity, img: b.img, fit: 'contain', clear: true });
+    }
+    cleanPacks.push({ id: 'custom-' + crypto.randomBytes(8).toString('hex'), name, cost: Math.floor(cost), img: raw.img, blooks });
+  }
+  let limitedBlook = null;
+  if (input.limitedBlook) {
+    const raw = input.limitedBlook;
+    const name = String(raw.name || '').trim().slice(0, 40);
+    const rarity = String(raw.rarity || '');
+    const cost = Number(raw.cost), endsAt = Number(raw.endsAt);
+    if (!name || !MARKET_RARITIES.has(rarity) || !Number.isFinite(cost) || cost < 0 || cost > 100000000 || !Number.isFinite(endsAt) || endsAt <= Date.now() || endsAt > Date.now() + 90 * 86400000 || !validMarketImage(raw.img)) {
+      return res.status(400).json({ message: 'Limited Blook needs a name, rarity, price, image, and an end time within 90 days.' });
+    }
+    limitedBlook = { id: 'limited-' + crypto.randomBytes(8).toString('hex'), name, rarity, cost: Math.floor(cost), img: raw.img, endsAt };
+  }
+  const config = { packs: cleanPacks, limitedBlook };
+  writeJsonAtomic(MARKET_CONFIG_FILE, config);
+  res.set('Cache-Control', 'no-store');
+  res.json({ message: 'Market content published!', config });
 });
 
 // ============================================================================
