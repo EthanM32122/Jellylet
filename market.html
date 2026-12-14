@@ -415,16 +415,39 @@
         try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; }
       }
       let tokens = read(TOKEN_KEY, null);
-      if (typeof tokens !== "number") { tokens = START_TOKENS; localStorage.setItem(TOKEN_KEY, tokens); }
+       if (typeof tokens !== "number") { tokens = START_TOKENS; localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens)); }
+       // Keep this player's visible balance in sync with the account record.
+       const sessionToken = localStorage.getItem("jellyletOwnerToken") || "";
+       if (sessionToken) {
+         try {
+           const meResponse = await fetch("/api/me", { headers: { Authorization: "Bearer " + sessionToken }, cache: "no-store" });
+           if (meResponse.ok) {
+             const me = await meResponse.json();
+             if (me.tokensUpdatedAt) {
+               tokens = Number(me.tokens) || 0;
+               localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
+             } else {
+               const migration = await fetch("/api/profile/balance", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionToken }, body: JSON.stringify({ tokens }) });
+               if (!migration.ok) console.warn("Could not migrate existing token balance.");
+             }
+           }
+         } catch (e) { console.warn("Could not sync token balance:", e); }
+       }
       let owned = read(BLOOK_KEY, {});
       if (!owned || typeof owned !== "object" || Array.isArray(owned)) owned = {};
 
       function saveAll() {
-        localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
-        localStorage.setItem(BLOOK_KEY, JSON.stringify(owned));
-        tokenEl.textContent = tokens.toLocaleString();
-        renderShop();
-      }
+         localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
+         localStorage.setItem(BLOOK_KEY, JSON.stringify(owned));
+         tokenEl.textContent = tokens.toLocaleString();
+         renderShop();
+         const sessionToken = localStorage.getItem("jellyletOwnerToken") || "";
+         if (sessionToken) fetch("/api/profile/balance", {
+           method: "POST",
+           headers: { "Content-Type": "application/json", Authorization: "Bearer " + sessionToken },
+           body: JSON.stringify({ tokens })
+         }).catch(error => console.warn("Could not sync token balance:", error));
+       }
 
       /* ---------- Helpers ---------- */
       const $ = id => document.getElementById(id);
