@@ -603,6 +603,7 @@ app.post('/api/admin/user-data', requireOwner, (req, res) => {
     const n = Number(req.body.tokens);
     if (!Number.isFinite(n) || n < 0) return res.status(400).json({ message: 'Invalid token amount.' });
     u.tokens = Math.floor(n);
+    u.tokensUpdatedAt = Date.now();
   }
   if (req.body.customBlooks !== undefined) {
     // Custom Blooks: array ≤200 items; each is either a short string name or {name ≤40, image dataURL ≤5.5MB}
@@ -853,6 +854,26 @@ const formatChatMessage = (message, users, badgeData) => {
   };
 };
 
+
+// Keep the signed-in player's token balance synchronized with the server.
+app.post('/api/profile/balance', (req, res) => {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const username = getSessionUsername(token);
+  if (!username) return res.status(401).json({ message: 'Please log in again.' });
+  const amount = Number(req.body.tokens);
+  if (!Number.isSafeInteger(amount) || amount < 0 || amount > 100000000) {
+    return res.status(400).json({ message: 'Invalid token balance.' });
+  }
+  const users = readUsers();
+  const account = users.find(user => user.username.toLowerCase() === username.toLowerCase());
+  if (!account) return res.status(404).json({ message: 'Account not found.' });
+  account.tokens = amount;
+  account.tokensUpdatedAt = Date.now();
+  writeUsers(users);
+  res.set('Cache-Control', 'no-store');
+  res.json({ tokens: account.tokens, tokensUpdatedAt: account.tokensUpdatedAt });
+});
+
 app.get('/api/me', (req, res) => {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
@@ -860,7 +881,7 @@ app.get('/api/me', (req, res) => {
   const account = readUsers().find(user => user.username.toLowerCase() === username.toLowerCase());
   if (!account) return res.status(401).json({ message: 'Please log in again.' });
   res.set('Cache-Control', 'no-store');
-  res.json({ username: account.username, role: account.role, isAdmin: isAdminUsername(account.username) });
+  res.json({ username: account.username, role: account.role, isAdmin: isAdminUsername(account.username), tokens: Math.max(0, Number(account.tokens) || 0), tokensUpdatedAt: Number(account.tokensUpdatedAt) || 0 });
 });
 
 // ============================================================================
