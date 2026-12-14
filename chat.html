@@ -72,6 +72,8 @@
   let reconnectTimer = null;
   let reconnectDelay = 1200;
   let pendingSends = 0;
+  let historyLoaded = false;
+  let historyFallbackStarted = false;
 
   function showError(message) {
     err.textContent = message || '';
@@ -154,6 +156,24 @@
   }
 
 
+  async function loadHistoryFallback() {
+    if (historyLoaded || historyFallbackStarted) return;
+    historyFallbackStarted = true;
+    try {
+      const messages = await api('/api/chat');
+      renderMessages(messages);
+      historyLoaded = true;
+      if (!messages.length && !log.querySelector('.msg')) {
+        let empty = document.getElementById('empty');
+        if (!empty) { empty = document.createElement('div'); empty.id = 'empty'; log.appendChild(empty); }
+        empty.textContent = 'No messages yet. Say hello!';
+        empty.style.display = 'block';
+      }
+    } catch (error) {
+      showError('Could not load chat history: ' + error.message);
+    }
+  }
+
   function connect() {
     if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -165,6 +185,7 @@
       try {
         const packet = JSON.parse(event.data);
         if (packet.type === 'history') {
+          historyLoaded = true;
           renderMessages(packet.messages);
           if (!log.querySelector('.msg')) {
             let empty = document.getElementById('empty');
@@ -177,9 +198,13 @@
     });
     socket.addEventListener('close', () => {
       online.textContent = 'Reconnecting…';
+      if (!historyLoaded) loadHistoryFallback();
       scheduleReconnect();
     });
-    socket.addEventListener('error', () => { try { socket.close(); } catch (_) {} });
+    socket.addEventListener('error', () => {
+      if (!historyLoaded) loadHistoryFallback();
+      try { socket.close(); } catch (_) {}
+    });
   }
 
   function scheduleReconnect() {
