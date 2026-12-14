@@ -627,7 +627,8 @@ app.post('/api/admin/user-data', requireOwner, (req, res) => {
     u.pfp = req.body.pfp;
   }
   writeUsers(users);
-  res.json({ message: 'Saved.' });
+  res.set('Cache-Control', 'no-store');
+  res.json({ message: 'Saved.', tokens: Math.max(0, Number(u.tokens) || 0), tokensUpdatedAt: Number(u.tokensUpdatedAt) || 0 });
 });
 
 // ============================================================================
@@ -798,7 +799,17 @@ const readChatFromDisk = () => {
   }
 };
 let chatCache = readChatFromDisk();
-const readChat = () => chatCache;
+const readChat = () => {
+  // Refresh from the persistent file on every history read. This also keeps separate
+  // app instances in sync when a host routes a returning visitor to another instance.
+  const diskMessages = readChatFromDisk();
+  if (diskMessages.length) {
+    const merged = new Map();
+    [...diskMessages, ...chatCache].forEach(message => merged.set(String(message.id), message));
+    chatCache = [...merged.values()].sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0)).slice(-CHAT_HISTORY_LIMIT);
+  }
+  return chatCache;
+};
 
 // Serialize asynchronous atomic writes. The event loop stays free while chat is
 // persisted, and queued snapshots ensure rapid consecutive sends cannot overwrite
