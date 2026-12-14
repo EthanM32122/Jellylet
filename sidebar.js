@@ -38,7 +38,7 @@
       nav.appendChild(a);
     });
     var user = (localStorage.getItem('currentUser') || '').trim().toLowerCase();
-    if (user === 'ethan32') {
+    if (user === 'ethan32' || user === 'oceanlet') {
       var ad = document.createElement('a');
       ad.href = 'admin.html';
       if (here === 'admin.html') ad.className = 'active';
