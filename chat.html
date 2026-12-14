@@ -99,6 +99,7 @@
     seen.add(String(message.id));
     const row = document.createElement('article');
     row.className = 'msg';
+    row.dataset.messageId = String(message.id);
 
     const avatar = document.createElement('img');
     avatar.className = 'pfp';
@@ -221,18 +222,48 @@
     event.preventDefault();
     const message = input.value.trim();
     if (!message || sending) return;
+
     sending = true;
     send.disabled = true;
     send.textContent = 'Sending…';
+
+    // Show the message immediately instead of waiting for the server round trip.
+    const tempId = 'pending-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+    const optimistic = {
+      id: tempId,
+      username: 'You',
+      message,
+      ts: Date.now(),
+      badges: []
+    };
+    input.value = '';
+    renderMessages([optimistic]);
+    log.scrollTop = log.scrollHeight;
+
     try {
-      const saved = await api('/api/message/send', {method:'POST', body:JSON.stringify({message})});
-      input.value = '';
+      const saved = await api('/api/message/send', {
+        method: 'POST',
+        body: JSON.stringify({message})
+      });
+
+      // Replace the temporary bubble with the saved, fully decorated message.
+      const pendingRow = log.querySelector('[data-message-id="' + tempId + '"]');
+      if (pendingRow) {
+        pendingRow.remove();
+        seen.delete(tempId);
+      }
       renderMessages([saved]);
       log.scrollTop = log.scrollHeight;
       showError('');
       input.focus();
     } catch (error) {
+      const pendingRow = log.querySelector('[data-message-id="' + tempId + '"]');
+      if (pendingRow) pendingRow.remove();
+      seen.delete(tempId);
+      // Restore the draft so a temporary network failure never loses the message.
+      if (!input.value) input.value = message;
       showError('Could not send message: ' + error.message);
+      input.focus();
     } finally {
       sending = false;
       send.disabled = false;
