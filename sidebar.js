@@ -1,0 +1,60 @@
+/* One shared sidebar for every page. Add  <script src="sidebar.js"></script>  inside <head>.
+   Edit LINKS below to add/remove pages. */
+(function () {
+  var LINKS = [
+    ['dashboard.html',   'Stats',       'fa-chart-bar'],
+    ['leaderboard.html', 'Leaderboard', 'fa-trophy'],
+    ['chat.html',        'Chat',        'fa-comments'],
+    ['clans.html',       'Clans',       'swords'],
+    ['market.html',      'Market',      'fa-store'],
+    ['blooks.html',      'Blooks',      'fa-briefcase'],
+    ['inventory.html',   'Inventory',   'fa-gift'],
+    ['bazaar.html',      'Bazaar',      'fa-hammer'],
+    ['news.html',        'News',        'fa-newspaper'],
+    ['credits.html',     'Credits',     'fa-heart'],
+    ['settings.html',    'Settings',    'fa-cog']
+  ];
+  var SWORDS = '<svg viewBox="0 0 512 512"><path d="M96 32l176 176-24 24-44-44-84 84 36 36-24 24-36-36-44 44-28-28 44-44-36-36 24-24 36 36 84-84-44-44zM416 32l-96 96 32 32-60 60 24 24 60-60 32 32 96-96V32zM176 304l32 32-96 96-32-32z"/></svg>';
+
+  var fa = document.createElement('link');
+  fa.rel = 'stylesheet';
+  fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css';
+  document.head.appendChild(fa);
+
+  function build() {
+    var nav = document.querySelector('.sidebar-nav');
+    if (!nav) return;
+    var here = location.pathname.split('/').pop() || 'index.html';
+    nav.replaceChildren();
+    LINKS.forEach(function (l) {
+      var a = document.createElement('a');
+      a.href = l[0];
+      if (l[0] === here) a.className = 'active';
+      var ico = document.createElement('span');
+      ico.className = 'ico';
+      if (l[2] === 'swords') ico.innerHTML = SWORDS;
+      else { var i = document.createElement('i'); i.className = 'fas ' + l[2]; ico.appendChild(i); }
+      a.append(ico, document.createTextNode(l[1]));
+      nav.appendChild(a);
+    });
+    var user = (localStorage.getItem('currentUser') || '').toLowerCase();
+    if (user === 'ethan32') {
+      var ad = document.createElement('a');
+      ad.href = 'admin.html';
+      if (here === 'admin.html') ad.className = 'active';
+      var ai = document.createElement('span'); ai.className = 'ico';
+      ai.innerHTML = '<i class="fas fa-user-shield"></i>';
+      ad.append(ai, document.createTextNode('Admin'));
+      nav.appendChild(ad);
+    }
+    var out = document.createElement('a');
+    out.href = 'logout.html';
+    out.className = 'logout';
+    out.onclick = function () { try { localStorage.removeItem('currentUser'); } catch (e) {} };
+    var oi = document.createElement('span'); oi.className = 'ico';
+    oi.innerHTML = '<i class="fas fa-sign-out-alt"></i>';
+    out.append(oi, document.createTextNode('Logout'));
+    nav.appendChild(out);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+})();
