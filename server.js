@@ -628,7 +628,7 @@ app.post('/api/admin/user-data', requireOwner, (req, res) => {
   }
   writeUsers(users);
   res.set('Cache-Control', 'no-store');
-  res.json({ message: 'Saved.', tokens: Math.max(0, Number(u.tokens) || 0), tokensUpdatedAt: Number(u.tokensUpdatedAt) || 0 });
+  res.json({ message: 'Saved.', tokens: Math.max(0, Number(u.tokens) || 0), tokensUpdatedAt: Number(u.tokensUpdatedAt) || 0, badges: Array.isArray(u.badges) ? u.badges : [] });
 });
 
 // ============================================================================
