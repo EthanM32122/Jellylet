@@ -178,7 +178,7 @@
     if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     try { socket = new WebSocket(protocol + '//' + location.host + '/ws/chat'); }
-    catch (_) { scheduleReconnect(); return; }
+    catch (_) { loadHistoryFallback(); scheduleReconnect(); return; }
 
     socket.addEventListener('open', () => { reconnectDelay = 1200; showError(''); });
     socket.addEventListener('message', event => {
