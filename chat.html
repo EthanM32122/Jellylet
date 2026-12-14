@@ -149,7 +149,7 @@
   function renderMessages(messages) {
     const stickToBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 100;
     if (Array.isArray(messages)) messages.forEach(renderMessage);
-    while (log.querySelectorAll('.msg').length > 300) log.querySelector('.msg')?.remove();
+    while (log.querySelectorAll('.msg').length > 100) log.querySelector('.msg')?.remove();
     const empty = document.getElementById('empty');
     if (empty && log.querySelector('.msg')) empty.remove();
     if (stickToBottom) log.scrollTop = log.scrollHeight;
