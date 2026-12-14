@@ -111,16 +111,18 @@
         }
         return true;
       }
-      // Ethan32 gets an Admin link in the sidebar.
+      // Owner and Oceanlet both receive the Admin link in the dashboard sidebar.
       function jellyAdminLink(name) {
-        if (String(name).toLowerCase() !== "ethan32") return;
+        const username = String(name || "").trim().toLowerCase();
+        if (username !== "ethan32" && username !== "oceanlet") return;
         const nav = document.querySelector(".sidebar-nav");
-        const out = nav && nav.querySelector(".logout");
-        if (!nav || !out || nav.querySelector('a[href="admin.html"]')) return;
+        if (!nav || nav.querySelector('a[href="admin.html"]')) return;
         const a = document.createElement("a");
         a.href = "admin.html";
         a.textContent = "Admin";
-        nav.insertBefore(a, out);
+        const out = nav.querySelector(".logout");
+        if (out) nav.insertBefore(a, out);
+        else nav.appendChild(a);
       }
       /* GUARD:END */
       const user = localStorage.getItem("currentUser");
