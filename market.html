@@ -452,6 +452,22 @@
       /* ---------- Helpers ---------- */
       const $ = id => document.getElementById(id);
       const tokenEl = $("tokens"), packsEl = $("packs"), limitedEl = $("limitedBlook"), overlay = $("overlay"), modal = $("modal");
+       // Refresh an open Market page when an admin changes this player's balance.
+       if (sessionToken) setInterval(async () => {
+         try {
+           const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + sessionToken }, cache: "no-store" });
+           if (!response.ok) return;
+           const account = await response.json();
+           if (!account.tokensUpdatedAt) return;
+           const latest = Number(account.tokens) || 0;
+           if (latest !== tokens) {
+             tokens = latest;
+             localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
+             tokenEl.textContent = tokens.toLocaleString();
+             renderShop();
+           }
+         } catch (error) { console.warn("Balance refresh failed:", error); }
+       }, 5000);
 
       function el(tag, cls, text) {
         const e = document.createElement(tag);
