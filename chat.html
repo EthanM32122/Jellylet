@@ -3,294 +3,249 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chat</title>
+  <title>Chat — Jellylet</title>
   <link rel="stylesheet" href="style.css">
+  <script src="sidebar.js"></script>
   <style>
-    .main { max-width: 900px; padding-top: 74px; }
-    .box {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      height: calc(100vh - 120px);
-      min-height: 440px;
-    }
-    .top {
-      padding: 12px 18px;
-      background: rgba(0,0,0,.25);
-      border-bottom: 1px solid rgba(255,255,255,.12);
-      font-family: "Nunito", sans-serif;
-      font-weight: 800;
-      font-size: .9rem;
-    }
-    .top b { font-family: "Titan One", sans-serif; font-weight: 400; font-size: 1.1rem; margin-right: 8px; }
-    #online { color: var(--muted); }
-    #log { flex: 1; overflow-y: auto; padding: 12px 16px; }
-    .msg { display: flex; gap: 10px; padding: 6px 0; }
-    .pfp { width: 36px; height: 36px; border-radius: 50%; object-fit: contain; background: rgba(255,255,255,.15); flex: none; }
-    .name { font-size: .95rem; }
-    .badge { display:inline-flex; align-items:center; justify-content:center; margin:0 2px; vertical-align:middle; width:22px; height:22px; flex:none; }
-    .badge img { display:block; width:22px; height:22px; max-width:22px; max-height:22px; object-fit:contain; image-rendering:auto; }
-    .time { font-family: "Nunito", sans-serif; font-weight: 700; font-size: .72rem; color: rgba(255,255,255,.5); margin-left: 6px; }
-    .text { font-family: "Nunito", sans-serif; font-weight: 700; overflow-wrap: anywhere; white-space: pre-wrap; }
-    #err { display: none; padding: 8px 16px; background: rgba(0,0,0,.45); color: #ffd0d0; font-family: "Nunito", sans-serif; font-weight: 800; font-size: .85rem; }
-    form { display: flex; gap: 10px; padding: 12px; background: rgba(0,0,0,.25); border-top: 1px solid rgba(255,255,255,.12); }
-    input {
-      flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px;
-      border: 2px solid rgba(255,255,255,.14); background: rgba(0,0,0,.38);
-      color: #fff; font: 700 1rem "Nunito", sans-serif;
-    }
-    input:focus { outline: none; border-color: #fff; }
-    form .btn { min-width: 0; padding: 12px 22px; background: linear-gradient(#ffdf3d,#ffc800); color: #111; box-shadow: 0 4px 0 #b88f00; }
+    .main.chat-main{max-width:none;width:100%;padding:28px 30px;min-width:0;display:flex;flex-direction:column}
+    .chat-shell{width:100%;max-width:1050px;margin:0 auto;display:flex;flex-direction:column;height:calc(100vh - 56px);min-height:480px;background:#242424;border:1px solid rgba(255,255,255,.13);border-radius:13px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.32)}
+    .chat-head{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#303030;border-bottom:1px solid rgba(255,255,255,.1);font-family:Nunito,sans-serif}
+    .chat-heading{font-size:19px;font-weight:900;color:#fff}
+    .chat-online{font-size:13px;font-weight:800;color:#b8b8b8}
+    .chat-online:before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:#42d66b}
+    #log{flex:1;min-height:0;overflow-y:auto;padding:18px 20px;background:rgba(20,20,20,.94);scroll-behavior:smooth}
+    .msg{display:flex;align-items:flex-start;gap:11px;padding:8px 0;font-family:Nunito,sans-serif}
+    .pfp{width:38px;height:38px;flex:none;border-radius:50%;object-fit:cover;background:#3a3a3a;border:1px solid rgba(255,255,255,.12)}
+    .msg-content{min-width:0;flex:1}
+    .msg-head{display:flex;align-items:center;flex-wrap:wrap;gap:3px;min-height:22px}
+    .name{font-size:14px;font-weight:900;color:#fff}
+    .badge{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin:0 1px;flex:none}
+    .badge img{display:block;width:21px;height:21px;max-width:21px;max-height:21px;object-fit:contain}
+    .time{margin-left:5px;color:#888;font-size:11px;font-weight:700}
+    .text{margin-top:2px;color:#e7e7e7;font-size:14px;font-weight:700;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+    #empty{display:none;text-align:center;color:#999;font:800 14px Nunito,sans-serif;padding:35px 10px}
+    #err{display:none;flex:none;padding:9px 16px;background:#572b2b;color:#ffdada;font:800 13px Nunito,sans-serif}
+    .chat-form{display:flex;gap:9px;flex:none;padding:13px;background:#303030;border-top:1px solid rgba(255,255,255,.1)}
+    .chat-form input{flex:1;min-width:0;height:43px;padding:0 14px;border:1px solid #505050;border-radius:7px;background:#1d1d1d;color:#fff;font:700 14px Nunito,sans-serif;outline:none}
+    .chat-form input:focus{border-color:#aaa}
+    .chat-form input::placeholder{color:#888}
+    .chat-form button{min-width:82px;padding:0 18px;border:0;border-radius:7px;background:#e83b3b;color:#fff;font:900 14px Nunito,sans-serif;cursor:pointer}
+    .chat-form button:hover{background:#ff4b4b}
+    .chat-form button:disabled{opacity:.55;cursor:wait}
+    @media(max-width:640px){.main.chat-main{padding:12px 10px}.chat-shell{height:calc(100vh - 150px);min-height:400px}.chat-head{padding:0 13px}#log{padding:12px}.chat-form{padding:9px}.chat-form button{min-width:68px;padding:0 12px}}
   </style>
 </head>
 <body>
   <div class="christmas-lights"></div>
-
   <div class="shell">
     <aside class="sidebar">
       <div class="title">Jellylet</div>
-      <nav class="sidebar-nav">
-        <a href="dashboard.html">Stats</a>
-        <a href="leaderboard.html">Leaderboard</a>
-        <a href="chat.html" class="active">Chat</a>
-        <a href="clans.html">Clans</a>
-        <a href="market.html">Market</a>
-        <a href="collection.html">Blooks</a>
-        <a href="inventory.html">Inventory</a>
-        <a href="bazaar.html">Bazaar</a>
-        <a href="news.html">News</a>
-        <a href="credits.html">Credits</a>
-        <a href="settings.html">Settings</a>
-        <a href="admin.html" id="adminLink" style="display:none">Admin</a>
-      </nav>
+      <nav class="sidebar-nav"></nav>
       <div class="socials">
         <a href="https://www.youtube.com/@Jellylet" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><img src="youtube.png" alt="YouTube"></a>
         <a href="https://discord.gg/4GCqgdHXh" target="_blank" rel="noopener noreferrer" aria-label="Discord"><img src="discord.png" alt="Discord"></a>
       </div>
     </aside>
-
-    <main class="main">
-      <div class="box">
-        <div class="top"><b>Chat</b><span id="online">Loading...</span></div>
-        <div id="log"></div>
-        <div id="err"></div>
-        <form id="form" autocomplete="off">
-          <input id="text" maxlength="200" placeholder="Type a message..." aria-label="Message">
-          <button class="btn" type="submit">Send</button>
+    <main class="main chat-main">
+      <section class="chat-shell" aria-label="Jellylet global chat">
+        <header class="chat-head"><span class="chat-heading">Global Chat</span><span class="chat-online" id="online">Connecting…</span></header>
+        <div id="log" aria-live="polite"><div id="empty">Loading messages…</div></div>
+        <div id="err" role="status"></div>
+        <form class="chat-form" id="form" autocomplete="off">
+          <input id="text" maxlength="200" placeholder="Type a message..." aria-label="Message" required>
+          <button id="send" type="submit">Send</button>
         </form>
-      </div>
+      </section>
     </main>
   </div>
-
 <script>
-const URL_ME = '/api/me';
-const URL_MESSAGES = '/api/message/send';
-const URL_ONLINE = '/api/online-count';
-const URL_BEAT = '/api/presence';
-const TOKEN = localStorage.getItem('jellyletOwnerToken') || '';
+(() => {
+  const TOKEN = localStorage.getItem('jellyletOwnerToken') || '';
+  const log = document.getElementById('log');
+  const err = document.getElementById('err');
+  const input = document.getElementById('text');
+  const send = document.getElementById('send');
+  const online = document.getElementById('online');
+  const seen = new Set();
+  let badgeArt = {};
+  let socket = null;
+  let reconnectTimer = null;
+  let reconnectDelay = 1200;
+  let sending = false;
 
-const log = document.getElementById('log');
-const err = document.getElementById('err');
-const text = document.getElementById('text');
-let lastId = 0, me = null;
-const seen = new Set();
+  function showError(message) {
+    err.textContent = message || '';
+    err.style.display = message ? 'block' : 'none';
+  }
 
-function showErr(m) { err.textContent = m || ''; err.style.display = m ? 'block' : 'none'; }
+  async function api(url, options = {}) {
+    const headers = {'Content-Type':'application/json'};
+    if (TOKEN) headers.Authorization = 'Bearer ' + TOKEN;
+    const response = await fetch(url, {...options, credentials:'same-origin', cache:'no-store', headers:{...headers,...(options.headers||{})}});
+    let data = {};
+    try { data = await response.json(); } catch (_) {}
+    if (!response.ok) {
+      const message = data.message || data.error || (url + ' returned ' + response.status);
+      if (response.status === 401) {
+        showError('Your login session expired. Please log in again.');
+      }
+      throw new Error(message);
+    }
+    return data;
+  }
 
-async function call(url, body) {
-  const res = await fetch(url, {
-    method: body ? 'POST' : 'GET',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...(TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}) },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  if (res.status === 401) { location.href = 'login.html'; throw new Error('Not logged in'); }
-  if (res.status === 404) throw new Error(url + ' was not found on your server (404). The chat route is not set up yet.');
-  if (!res.ok) throw new Error(url + ' returned error ' + res.status);
-  return res.json();
-}
+  function renderMessage(message) {
+    if (!message || message.id == null || seen.has(String(message.id))) return;
+    seen.add(String(message.id));
+    const row = document.createElement('article');
+    row.className = 'msg';
 
-let badgeArtConfig = {}, badgeDefinitionsConfig = {};
+    const avatar = document.createElement('img');
+    avatar.className = 'pfp';
+    avatar.alt = '';
+    avatar.src = message.pfp || '';
+    avatar.onerror = () => { avatar.style.visibility = 'hidden'; };
 
-function addMsg(m) {
-  if (seen.has(m.id)) return;
-  seen.add(m.id);
-  lastId = Math.max(lastId, Number(m.id) || 0);
+    const content = document.createElement('div');
+    content.className = 'msg-content';
+    const heading = document.createElement('div');
+    heading.className = 'msg-head';
+    const username = document.createElement('span');
+    username.className = 'name';
+    username.textContent = message.username || message.name || 'Unknown';
+    heading.appendChild(username);
 
-  const row = document.createElement('div');
-  row.className = 'msg';
+    (Array.isArray(message.badges) ? message.badges : []).forEach(badgeData => {
+      const id = typeof badgeData === 'object' && badgeData ? String(badgeData.id || badgeData.key || '') : String(badgeData || '');
+      const art = (badgeData && typeof badgeData === 'object' && (badgeData.art || badgeData.image)) || badgeArt[id] || '';
+      if (!art) return;
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      const image = document.createElement('img');
+      image.src = art;
+      image.alt = '';
+      image.onerror = () => badge.remove();
+      badge.appendChild(image);
+      heading.appendChild(badge);
+    });
 
-  const img = document.createElement('img');
-  img.className = 'pfp';
-  img.src = m.pfp || '';
-  img.alt = '';
-  img.onerror = () => { img.style.visibility = 'hidden'; };
+    const time = document.createElement('time');
+    time.className = 'time';
+    const timestamp = Number(message.ts);
+    if (Number.isFinite(timestamp) && timestamp > 0) time.textContent = new Date(timestamp).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    heading.appendChild(time);
 
-  const body = document.createElement('div');
-  const head = document.createElement('div');
+    const body = document.createElement('div');
+    body.className = 'text';
+    body.textContent = message.message || message.text || '';
+    content.append(heading, body);
+    row.append(avatar, content);
+    log.appendChild(row);
+  }
 
-  const name = document.createElement('span');
-  name.className = 'name';
-  name.textContent = m.username || m.name || 'Unknown';
-  head.appendChild(name);
+  function renderMessages(messages) {
+    const stickToBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 100;
+    if (Array.isArray(messages)) messages.forEach(renderMessage);
+    while (log.querySelectorAll('.msg').length > 500) log.querySelector('.msg')?.remove();
+    const empty = document.getElementById('empty');
+    if (empty) empty.remove();
+    if (stickToBottom) log.scrollTop = log.scrollHeight;
+  }
 
-  (m.badges || []).forEach(b => {
-    const badgeId = typeof b === 'object' && b ? String(b.id || b.key || '') : String(b || '');
-    const art = (typeof b === 'object' && b ? (b.art || b.image || '') : '') ||
-      badgeArtConfig[badgeId] || badgeArtConfig[String(b || '')] || '';
-    if (!art) return; // Chat shows artwork only; never print badge names as text.
-    const badge = document.createElement('span');
-    badge.className = 'badge';
-    const image = document.createElement('img');
-    image.alt = '';
-    image.title = '';
-    image.src = art;
-    image.onerror = () => badge.remove();
-    badge.appendChild(image);
-    head.appendChild(badge);
-  });
-
-  const t = document.createElement('span');
-  t.className = 'time';
-  t.textContent = new Date(m.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  head.appendChild(t);
-
-  const msg = document.createElement('div');
-  msg.className = 'text';
-  msg.textContent = m.message || m.text || '';
-
-  body.append(head, msg);
-  row.append(img, body);
-  log.appendChild(row);
-}
-
-function addMany(list) {
-  const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-  list.forEach(addMsg);
-  while (log.children.length > 1000) log.firstElementChild.remove();
-  if (stick) log.scrollTop = log.scrollHeight;
-}
-
-function connectChat() {
-  const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const socket = new WebSocket(scheme + '//' + location.host + '/ws/chat');
-  socket.addEventListener('message', event => {
+  async function loadHistory() {
     try {
-      const data = JSON.parse(event.data);
-      if (data.type === 'history') addMany(data.messages || []);
-      if (data.type === 'message' && data.message) addMany([data.message]);
-      showErr('');
-    } catch (error) { showErr('Received an invalid chat update.'); }
-  });
-  socket.addEventListener('close', () => {
-    showErr('Chat disconnected. Reconnecting...');
-    setTimeout(connectChat, 2500);
-  });
-  socket.addEventListener('error', () => socket.close());
-}
-
-async function pollOnline() {
-  try {
-    const d = await call(URL_ONLINE);
-    document.getElementById('online').textContent = d.count + ' online';
-  } catch (e) { /* ignore */ }
-  setTimeout(pollOnline, 15000);
-}
-
-async function beat() {
-  try { await call(URL_BEAT, {}); } catch (e) { /* ignore */ }
-  setTimeout(beat, 30000);
-}
-
-document.getElementById('form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const v = text.value.trim();
-  if (!v) return;
-  try {
-    if (!me || !me.username) throw new Error('Your account is still loading. Refresh the page and log in again if this continues.');
-    const saved = await call(URL_MESSAGES, { message: v });
-    text.value = '';
-    if (saved && saved.id != null) { addMany([saved]); log.scrollTop = log.scrollHeight; }
-    showErr('');
-  } catch (e2) { showErr('Could not send: ' + e2.message); }
-});
-
-// Start the live connection immediately when the Chat page opens.
-// Buffer incoming messages briefly until badge artwork is ready to render.
-beat();
-pollOnline();
-
-let badgeConfigReady = false;
-const pendingLiveMessages = [];
-
-function handleLiveMessage(message) {
-  if (!badgeConfigReady) {
-    pendingLiveMessages.push(message);
-    return;
-  }
-  if (message.type === 'history') addMany(message.messages || []);
-  if (message.type === 'message' && message.message) addMany([message.message]);
-}
-
-function connectChat() {
-  const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const socket = new WebSocket(scheme + '//' + location.host + '/ws/chat');
-  socket.addEventListener('message', event => {
+      const config = await api('/api/badges/config');
+      badgeArt = config && config.art && typeof config.art === 'object' ? config.art : {};
+    } catch (_) { badgeArt = {}; }
     try {
-      const data = JSON.parse(event.data);
-      handleLiveMessage(data);
-      showErr('');
-    } catch (error) { showErr('Received an invalid chat update.'); }
+      const messages = await api('/api/chat');
+      renderMessages(messages);
+      if (!messages.length && !log.querySelector('.msg')) {
+        const empty = document.createElement('div');
+        empty.id = 'empty';
+        empty.textContent = 'No messages yet. Say hello!';
+        empty.style.display = 'block';
+        log.appendChild(empty);
+      }
+    } catch (error) {
+      showError('Could not load chat history: ' + error.message);
+      const empty = document.getElementById('empty');
+      if (empty) { empty.textContent = 'Chat history could not load. You can still try sending a message.'; empty.style.display = 'block'; }
+    }
+  }
+
+  function connect() {
+    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) return;
+    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    try { socket = new WebSocket(protocol + '//' + location.host + '/ws/chat'); }
+    catch (_) { scheduleReconnect(); return; }
+
+    socket.addEventListener('open', () => { reconnectDelay = 1200; showError(''); });
+    socket.addEventListener('message', event => {
+      try {
+        const packet = JSON.parse(event.data);
+        if (packet.type === 'history') renderMessages(packet.messages);
+        else if (packet.type === 'message') renderMessages([packet.message]);
+      } catch (_) { showError('A chat update could not be displayed.'); }
+    });
+    socket.addEventListener('close', () => {
+      online.textContent = 'Reconnecting…';
+      scheduleReconnect();
+    });
+    socket.addEventListener('error', () => { try { socket.close(); } catch (_) {} });
+  }
+
+  function scheduleReconnect() {
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, reconnectDelay);
+    reconnectDelay = Math.min(reconnectDelay * 1.6, 15000);
+  }
+
+  async function updateOnline() {
+    try {
+      const result = await api('/api/online-count');
+      online.textContent = (Number(result.count) || 0) + ' online';
+    } catch (_) { online.textContent = 'Chat'; }
+    setTimeout(updateOnline, 20000);
+  }
+
+  async function heartbeat() {
+    try { await api('/api/presence', {method:'POST', body:JSON.stringify({})}); } catch (_) {}
+    setTimeout(heartbeat, 30000);
+  }
+
+  document.getElementById('form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || sending) return;
+    sending = true;
+    send.disabled = true;
+    send.textContent = 'Sending…';
+    try {
+      const saved = await api('/api/message/send', {method:'POST', body:JSON.stringify({message})});
+      input.value = '';
+      renderMessages([saved]);
+      log.scrollTop = log.scrollHeight;
+      showError('');
+      input.focus();
+    } catch (error) {
+      showError('Could not send message: ' + error.message);
+    } finally {
+      sending = false;
+      send.disabled = false;
+      send.textContent = 'Send';
+    }
   });
-  socket.addEventListener('close', () => {
-    showErr('Chat disconnected. Reconnecting...');
-    setTimeout(connectChat, 2500);
-  });
-  socket.addEventListener('error', () => socket.close());
-}
 
-// Connect first so the chat starts opening immediately; load page data in parallel.
-connectChat();
-
-(async () => {
-  const jobs = await Promise.allSettled([
-    call(URL_ME),
-    call('/api/badges/config?refresh=' + Date.now()),
-    call('/api/chat')
-  ]);
-
-  if (jobs[0].status === 'fulfilled') {
-    me = jobs[0].value;
-    if (me.role === 'admin' || me.isAdmin) document.getElementById('adminLink').style.display = '';
-  } else {
-    showErr(jobs[0].reason && jobs[0].reason.message || 'Could not verify your account.');
-  }
-
-  if (jobs[1].status === 'fulfilled') {
-    const badgeConfig = jobs[1].value;
-    badgeArtConfig = badgeConfig && badgeConfig.art && typeof badgeConfig.art === 'object' ? badgeConfig.art : {};
-    badgeDefinitionsConfig = badgeConfig && badgeConfig.definitions && typeof badgeConfig.definitions === 'object' ? badgeConfig.definitions : {};
-  } else {
-    badgeArtConfig = {};
-    badgeDefinitionsConfig = {};
-  }
-
-  badgeConfigReady = true;
-
-  if (jobs[2].status === 'fulfilled' && Array.isArray(jobs[2].value)) {
-    addMany(jobs[2].value);
-  } else if (jobs[2].status === 'rejected') {
-    showErr('Could not load saved chat history: ' + (jobs[2].reason && jobs[2].reason.message || 'Server error') + '. Live chat will still try to connect.');
-  }
-
-  if (pendingLiveMessages.length) {
-    pendingLiveMessages.forEach(handleLiveMessage);
-    pendingLiveMessages.length = 0;
-  }
+  // Start realtime chat immediately; fetch saved history separately so a slow API
+  // response cannot prevent the socket from connecting or sending.
+  connect();
+  loadHistory();
+  updateOnline();
+  heartbeat();
 })();
 </script>
 </body>
