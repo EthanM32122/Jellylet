@@ -300,7 +300,24 @@
       function read(key, fallback) {
         try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (e) { return fallback; }
       }
-      const tokens = Number(read("jellylet_tokens_" + user, 0)) || 0;
+      let tokens = Number(read("jellylet_tokens_" + user, 0)) || 0;
+       const dashboardSessionToken = localStorage.getItem("jellyletOwnerToken") || "";
+       if (dashboardSessionToken) {
+         try {
+           const meResponse = await fetch("/api/me", { headers: { Authorization: "Bearer " + dashboardSessionToken }, cache: "no-store" });
+           if (meResponse.ok) {
+             const me = await meResponse.json();
+             const tokenKey = "jellylet_tokens_" + user;
+             if (me.tokensUpdatedAt) {
+               tokens = Number(me.tokens) || 0;
+               localStorage.setItem(tokenKey, JSON.stringify(tokens));
+             } else {
+               const migration = await fetch("/api/profile/balance", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + dashboardSessionToken }, body: JSON.stringify({ tokens }) });
+               if (!migration.ok) console.warn("Could not migrate existing token balance.");
+             }
+           }
+         } catch (error) { console.warn("Could not sync token balance:", error); }
+       }
       let owned = read("jellylet_blooks_" + user, {});
       if (!owned || typeof owned !== "object" || Array.isArray(owned)) owned = {};
       const stats = read("jellylet_stats_" + user, {}) || {};
