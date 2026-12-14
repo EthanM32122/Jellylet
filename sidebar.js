@@ -21,6 +21,18 @@
   fa.href = 'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css';
   document.head.appendChild(fa);
 
+  function addAdminLink(nav, here) {
+    if (!nav || nav.querySelector('a[href="admin.html"]')) return;
+    var ad = document.createElement('a');
+    ad.href = 'admin.html';
+    if (here === 'admin.html') ad.className = 'active';
+    var ai = document.createElement('span'); ai.className = 'ico';
+    ai.innerHTML = '<i class="fas fa-user-shield"></i>';
+    ad.append(ai, document.createTextNode('Admin'));
+    var logout = nav.querySelector('a.logout');
+    nav.insertBefore(ad, logout || null);
+  }
+
   function build() {
     var nav = document.querySelector('.sidebar-nav');
     if (!nav) return;
@@ -38,15 +50,8 @@
       nav.appendChild(a);
     });
     var user = (localStorage.getItem('currentUser') || '').trim().toLowerCase();
-    if (user === 'ethan32' || user === 'oceanlet') {
-      var ad = document.createElement('a');
-      ad.href = 'admin.html';
-      if (here === 'admin.html') ad.className = 'active';
-      var ai = document.createElement('span'); ai.className = 'ico';
-      ai.innerHTML = '<i class="fas fa-user-shield"></i>';
-      ad.append(ai, document.createTextNode('Admin'));
-      nav.appendChild(ad);
-    }
+    if (user === 'ethan32' || user === 'oceanlet') addAdminLink(nav, here);
+
     var out = document.createElement('a');
     out.href = 'logout.html';
     out.className = 'logout';
@@ -55,6 +60,18 @@
     oi.innerHTML = '<i class="fas fa-sign-out-alt"></i>';
     out.append(oi, document.createTextNode('Logout'));
     nav.appendChild(out);
+
+    // Verify admin status from the authenticated server session as well as the
+    // local username, so the Admin link appears even if the cached username is stale.
+    var token = localStorage.getItem('jellyletOwnerToken');
+    if (token) {
+      fetch('/api/me', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (account) {
+          if (account && account.isAdmin) addAdminLink(nav, here);
+        })
+        .catch(function () {});
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
