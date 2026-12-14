@@ -547,7 +547,6 @@
            const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + dashboardSessionToken }, cache: "no-store" });
            if (!response.ok) return;
            const account = await response.json();
-           if (!account.tokensUpdatedAt) return;
            const latest = Number(account.tokens) || 0;
            if (latest === tokens) return;
            tokens = latest;
@@ -556,7 +555,7 @@
            if (tokenValue) tokenValue.textContent = tokens.toLocaleString();
            fetch("/api/profile/stats", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + dashboardSessionToken }, body: JSON.stringify({ stats: { ...publicStats, tokens } }) }).catch(() => {});
          } catch (error) { console.warn("Balance refresh failed:", error); }
-       }, 5000);
+       }, 2000);
     });
   
 /* Shared live announcements and events */
