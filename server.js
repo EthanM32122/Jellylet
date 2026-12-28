@@ -371,6 +371,7 @@ app.post('/api/settings/update', (req, res) => {
   if (newUsername !== undefined && newUsername !== '') {
     const clean = String(newUsername).trim();
     if (!/^[a-zA-Z0-9_]{3,30}$/.test(clean)) return res.status(400).json({ message: 'Username must be 3–30 letters, numbers, or underscores.' });
+    if (isAdminUsername(user.username) && clean.toLowerCase() !== user.username.toLowerCase()) return res.status(403).json({ message: 'Admin usernames cannot be changed here.' });
     if (clean.toLowerCase() !== user.username.toLowerCase() && [OWNER_USERNAME.toLowerCase(),'oceanlet'].includes(clean.toLowerCase())) return res.status(409).json({ message: 'That username is reserved.' });
     if (clean.toLowerCase() !== user.username.toLowerCase() && users.some(u => u.username.toLowerCase() === clean.toLowerCase())) return res.status(409).json({ message: 'Username already taken.' });
     user.username = clean;
