@@ -967,11 +967,13 @@ app.get('/api/me', (req, res) => {
 // CHAT READ ROUTE
 // ============================================================================
 app.get('/api/chat', (req, res) => {
-  // Returns recent messages enriched with each sender's current badges + profile picture
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const username = getSessionUsername(token);
+  if (!username) return res.status(401).json({ message: 'Please sign in to view chat.' });
+  const users = readUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+  if (!account || account.mod?.banned || account.mod?.deleted) return res.status(403).json({ message: 'This account cannot access chat.' });
   res.set('Cache-Control', 'no-store');
-  const users = readUsers();
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
-  // Bound history to the newest 300 messages to keep the first chat render responsive.
   res.json(readChat().slice(-CHAT_HISTORY_LIMIT).map(message => formatChatMessage(message, users, badgeData)));
 });
 
