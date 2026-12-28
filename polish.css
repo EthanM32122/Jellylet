@@ -1,0 +1,44 @@
+/* Jellylet UI polish — presentation layer only; game logic is untouched. */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Titan+One&display=swap');
+:root{--jl-ink:#fff;--jl-muted:rgba(255,255,255,.72);--jl-panel:rgba(30,12,18,.82);--jl-panel2:rgba(48,18,27,.88);--jl-line:rgba(255,255,255,.14);--jl-red:#ff343d;--jl-green:#42df79;--jl-gold:#ffd45c}
+body{font-family:Nunito,system-ui,sans-serif!important;color:var(--jl-ink)}
+h1,h2,h3,.title,.hero h1{font-family:"Titan One",Nunito,sans-serif!important;font-weight:400!important;letter-spacing:.15px}
+button,.btn,input,select,textarea{font-family:Nunito,system-ui,sans-serif}
+button,.btn,.btn-login,.btn-register{border-radius:13px!important;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+button:hover,.btn:hover,.btn-login:hover,.btn-register:hover{transform:translateY(-2px);filter:brightness(1.07)}
+button:active,.btn:active{transform:translateY(1px) scale(.99)}
+.sidebar{width:218px!important;min-width:218px!important;padding:18px 13px!important;background:linear-gradient(180deg,#e92332 0%,#c91428 100%)!important;border-right:1px solid rgba(255,255,255,.2)!important;box-shadow:10px 0 35px rgba(42,0,10,.18)}
+.sidebar .title{font-size:30px!important;margin:4px 0 25px!important;text-shadow:0 3px 0 rgba(0,0,0,.15)!important}
+.sidebar-nav{gap:5px!important}
+.sidebar-nav a{min-height:42px!important;padding:9px 12px!important;gap:11px!important;border-radius:12px!important;font-size:14px!important;font-weight:900!important;transition:background .16s ease,transform .16s ease!important}
+.sidebar-nav a::before{width:21px!important;min-width:21px!important;font-size:15px!important}
+.sidebar-nav a:hover{background:rgba(255,255,255,.13)!important;transform:translateX(3px)!important}
+.sidebar-nav a.active{background:rgba(255,255,255,.2)!important;box-shadow:inset 3px 0 0 #fff!important}
+.sidebar-nav a.logout{margin-top:auto!important;background:rgba(0,0,0,.13)!important}
+.main{flex:1;min-width:0;padding:30px clamp(18px,3vw,46px)!important}
+.main h1,.main h2{letter-spacing:.2px}
+.panel,.card,.stat-card,.hero,.auth-card,.chat-box,.chat-panel,.market-card,.blook-card,.pack-card,.profile-card,.settings-card{border:1px solid var(--jl-line)!important;border-radius:20px!important;box-shadow:0 14px 35px rgba(36,0,12,.2),inset 0 1px 0 rgba(255,255,255,.07)!important}
+.panel,.card,.stat-card,.chat-box,.chat-panel,.market-card,.blook-card,.pack-card,.profile-card,.settings-card{background:var(--jl-panel)!important;backdrop-filter:blur(12px)}
+input,select,textarea{border:1px solid rgba(255,255,255,.19)!important;border-radius:12px!important;background:rgba(10,5,10,.56)!important;color:#fff!important;min-height:42px}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.48)!important}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:#fff!important;box-shadow:0 0 0 3px rgba(255,255,255,.13)!important}
+button,.btn{font-weight:900!important}
+button:not(.gold):not(.red):not(.green),.btn{background:linear-gradient(180deg,#fff,#e8e8ef)!important;color:#24131a!important;box-shadow:0 4px 0 rgba(0,0,0,.2)!important}
+button.green,.green{background:linear-gradient(180deg,#78f3a1,#35c96b)!important;color:#092714!important}
+button.red,.red{background:linear-gradient(180deg,#ff8585,#f04451)!important;color:#fff!important}
+button.gold,.gold{background:linear-gradient(135deg,#fff0a6,#ffc400 55%,#d99000)!important;color:#392300!important}
+a{ text-underline-offset:3px }
+table{border-collapse:separate!important;border-spacing:0 7px!important}
+td,th{padding:11px 13px}
+tr{border-radius:10px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:rgba(0,0,0,.12)}
+/* Admin's original inline layout stays in place; only its controls and panels are restyled. */
+body:has(.wrap) .wrap{max-width:1240px!important;padding:28px!important}
+body:has(.wrap) .panel{background:linear-gradient(145deg,rgba(54,22,35,.96),rgba(29,13,24,.96))!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:18px!important;box-shadow:0 14px 34px rgba(0,0,0,.22)!important}
+body:has(.wrap) .grid{gap:18px!important}
+body:has(.wrap) input,body:has(.wrap) select,body:has(.wrap) textarea{background:#170d18!important;color:#fff!important;border:1px solid #80566e!important}
+body:has(.wrap) button{min-height:39px!important;padding:10px 16px!important}
+@media(max-width:760px){.shell{display:block!important}.sidebar{position:relative!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;padding:10px!important}.sidebar .title{margin:4px 0 10px!important}.sidebar-nav{display:flex!important;flex-direction:row!important;overflow-x:auto!important;gap:5px!important}.sidebar-nav a{flex:0 0 auto!important;min-height:38px!important}.sidebar-nav a.logout{margin:0!important}.main{padding:20px 14px!important}body:has(.wrap) .wrap{padding:14px!important}.grid{grid-template-columns:1fr!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
