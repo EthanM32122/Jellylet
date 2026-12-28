@@ -23,7 +23,44 @@ const MARKET_CONFIG_FILE = path.join(DATA_DIR, 'market-customizations.json'); //
 const OWNER_USERNAME = process.env.OWNER_USERNAME || 'Ethan32'; // Canonical owner username — env-overridable so deploys can rename without code changes
 const crypto = require('crypto'); // Node crypto module — generates random session tokens and event-drop IDs via randomBytes
 const sessions = new Map(); // In-memory token→session map; runtime source of truth (also flushed to SESSION_FILE)
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // Session lifetime in ms — 30 days
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+function hashPassword(value) {
+  const salt = crypto.randomBytes(16);
+  return 'scrypt$' + salt.toString('hex') + '$' + crypto.scryptSync(String(value), salt, 64).toString('hex');
+}
+function verifyPassword(stored, candidate) {
+  if (typeof stored !== 'string') return false;
+  if (!stored.startsWith('scrypt$')) return stored === String(candidate || '');
+  const parts = stored.split('$');
+  if (parts.length !== 3) return false;
+  try {
+    const salt = Buffer.from(parts[1], 'hex'), expected = Buffer.from(parts[2], 'hex');
+    if (salt.length !== 16 || expected.length !== 64) return false;
+    return crypto.timingSafeEqual(crypto.scryptSync(String(candidate || ''), salt, 64), expected);
+  } catch (_) { return false; }
+}
+function revokeUserSessions(username, keepToken) {
+  const target = String(username || '').toLowerCase();
+  for (const [token, session] of sessions.entries()) {
+    const name = typeof session === 'string' ? session : session && session.username;
+    if (name && name.toLowerCase() === target && token !== keepToken) sessions.delete(token);
+  }
+  writeSessions();
+}
+function rateLimit(bucket, max, windowMs) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const key = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now(), old = hits.get(key);
+    if (!old || now - old.start >= windowMs) hits.set(key, { start: now, count: 1 });
+    else if (old.count >= max) {
+      res.set('Retry-After', String(Math.ceil((windowMs - (now - old.start)) / 1000)));
+      return res.status(429).json({ message: 'Too many ' + bucket + ' attempts. Please wait and try again.' });
+    } else old.count++;
+    if (hits.size > 5000) for (const [k, v] of hits) if (now - v.start > windowMs) hits.delete(k);
+    next();
+  };
+}
 const _0x4a=['\x42\x65\x61\x72\x65\x72\x5c\x73\x2b','\x69','\x61\x75\x74\x68\x6f\x72\x69\x7a\x61\x74\x69\x6f\x6e','\x41\x63\x63\x6f\x75\x6e\x74\x20\x72\x65\x71\x75\x69\x72\x65\x64\x2e','\x54\x68\x69\x73\x20\x61\x63\x63\x6f\x75\x6e\x74\x20\x69\x73\x20\x75\x6e\x61\x76\x61\x69\x6c\x61\x62\x6c\x65\x2e'];void "DANGEROUS TERRITORY: CODE BELOW IS CRITICAL FOR MAKING SURE AN ACCOUNT IS OWNER!!!";void "REQUIRED FOR A LOT OF FUNCTIONS";void "CHECKS IF ACCOUNT IS OWNER OR NOT";void "SIGNATURE: - .... .. ... / -.-. --- -.. . / -.-. .- -. / -. . ...- . .-. / -... . / . -.. .. - . -.. / -... -.-- / .- -. -.-- - .... .. -. --. -.-.-- -.-.-- -.-.-- / .. ..-. / . -.. .. - . -.. / - .... . / -.-. --- -.. . / .-- .. .-.. .-.. / -... .-. . .- -.- / .- -. -.. / - .... . / . -.. .. - --- .-. / .-- .. .-.. .-.. / --. . - / ... ..- . -.. / ..-. --- .-. / . -.. .. - .. -. --. -.-.-- -.-.-- -.-.--";function isAdminUsername(username) {
   const name = String(username || '').trim().toLowerCase();
   return name === OWNER_USERNAME.toLowerCase() || name === 'oceanlet';
@@ -113,7 +150,21 @@ for (const filename of ['accounts.json', 'chat-messages.json']) {
 // ============================================================================
 // EXPRESS MIDDLEWARE
 // ============================================================================
-app.use(express.json({ limit: '12mb' })); // Parses JSON bodies up to 12 MB — needed for base64-encoded Blook/PFP images
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+  });
+  next();
+});
+app.use(express.json({ limit: '12mb' }));
+app.use((req, res, next) => {
+  if (['/accounts.json','/sessions.json','/chat-messages.json','/live-state.json','/market-customizations.json'].includes(req.path.toLowerCase())) return res.status(404).end();
+  next();
+});
 app.use(express.static(path.join(__dirname))); // Serves static assets (HTML/CSS/JS/images) from the app's own directory
 
 // ============================================================================
@@ -220,10 +271,10 @@ app.get('/admin.html', (req, res) => res.sendFile(path.join(__dirname, 'admin.ht
 // ============================================================================
 // REGISTER ROUTE
 // ============================================================================
-app.post('/api/register', (req, res) => {
+app.post('/api/register', rateLimit('registration', 8, 15 * 60 * 1000), (req, res) => {
   // Creates a new user account — validates owner-username ban, uniqueness, length rules; auto-logs-in on success
   const { username, password } = req.body;
-  if (String(username || '').trim().toLowerCase() === OWNER_USERNAME.toLowerCase()) {
+  if ([OWNER_USERNAME.toLowerCase(), 'oceanlet'].includes(String(username || '').trim().toLowerCase())) {
     // Owner account can never be created via public registration
     return res.status(403).json({ message: 'Owner account is provisioned by the server, not public registration.' });
   }
@@ -233,11 +284,10 @@ app.post('/api/register', (req, res) => {
     return res.status(400).json({ message: "Username already taken" });
   }
   const cleanUsername = String(username || '').trim();
-  if (!cleanUsername || cleanUsername.length > 30 || String(password || '').length < 3) {
-    // Basic length validation — 1-30 char username, 3+ char password
-    return res.status(400).json({ message: 'Username must be 30 characters or less and password must be at least 3 characters.' });
+  if (!/^[a-zA-Z0-9_]{3,30}$/.test(cleanUsername) || String(password || '').length < 8 || String(password || '').length > 200) {
+    return res.status(400).json({ message: 'Username must be 3–30 letters, numbers, or underscores; password must be 8–200 characters.' });
   }
-  const newUser = { username: cleanUsername, password, role: 'user', pfp: PRESET_BLOOKS.bird, blooks: ['bird', 'turkey', 'shovel', 'alien'], deleteRequested: false };
+  const newUser = { username: cleanUsername, password: hashPassword(password), role: 'user', pfp: PRESET_BLOOKS.bird, blooks: ['bird', 'turkey', 'shovel', 'alien'], deleteRequested: false };
   users.push(newUser);
   writeUsers(users); // persist new account
   const token = createSession(newUser.username); // auto-login the new user
@@ -248,12 +298,12 @@ app.post('/api/register', (req, res) => {
 // ============================================================================
 // LOGIN ROUTE
 // ============================================================================
-app.post('/api/login', (req, res) => {
+app.post('/api/login', rateLimit('login', 10, 15 * 60 * 1000), (req, res) => {
   // Validates username+password, rejects banned/deleted accounts, issues a raw 64-char token
   const { username, password } = req.body;
   const users = readUsers();
-  const matchedUser = users.find(u => String(u.username).toLowerCase() === String(username || '').trim().toLowerCase() && u.password === password);
-  if (!matchedUser) {
+  const matchedUser = users.find(u => String(u.username).toLowerCase() === String(username || '').trim().toLowerCase());
+  if (!matchedUser || !verifyPassword(matchedUser.password, password)) {
     // Generic message — don't reveal which field was wrong
     return res.status(401).json({ message: "Invalid username or password" });
   }
@@ -262,6 +312,7 @@ app.post('/api/login', (req, res) => {
     // Banned/deleted accounts cannot log in
     return res.status(403).json({ message: 'This account is unavailable.' });
   }
+  if (!String(matchedUser.password || '').startsWith('scrypt$')) { matchedUser.password = hashPassword(password); writeUsers(users); }
   // Use the same persistent, expiring session format as registration.
   const token = createSession(matchedUser.username);
   res.status(200).json({ message: "Login successful", user: safeUser, token });
@@ -301,7 +352,7 @@ app.post('/api/settings/update', (req, res) => {
   if (newPassword !== undefined && newPassword !== '') {
     const password = String(newPassword);
     if (password.length < 8 || password.length > 200) return res.status(400).json({ message: 'Password must be at least 8 characters.' });
-    user.password = password;
+    user.password = hashPassword(password);
   }
   // Keep the current session valid if the account name changes.
   for (const session of sessions.values()) if (session && typeof session === 'object' && session.username.toLowerCase() === sessionUsername.toLowerCase()) session.username = user.username;
@@ -503,13 +554,10 @@ app.get('/api/admin/user/:username', (req, res) => {
 app.post('/api/admin/create-user', requireOwner, (req, res) => {
   // Admin-only account creation — strict username regex, ≥3-char password, unique, minimal blook set
   const username = String(req.body.username || '').trim(), password = String(req.body.password || '');
-  if (!/^[a-zA-Z0-9_]{3,30}$/.test(username) || password.length < 3) {
-    // 3-30 alphanumerics/underscores; 3+ char password
-    return res.status(400).json({ message: 'Username must be 3-30 letters/numbers/underscores; password at least 3 characters.' });
-  }
+  if (!/^[a-zA-Z0-9_]{3,30}$/.test(username) || password.length < 8 || password.length > 200 || [OWNER_USERNAME.toLowerCase(),'oceanlet'].includes(username.toLowerCase())) return res.status(400).json({ message: 'Use a unique username and a password of at least 8 characters. Admin names are reserved.' });
   const users = readUsers();
   if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) return res.status(409).json({ message: 'Username already exists.' });
-  users.push({ username, password, role: 'user', pfp: PRESET_BLOOKS.bird, blooks: ['bird'], tokens: 0, customBlooks: [] });
+  users.push({ username, password: hashPassword(password), role: 'user', pfp: PRESET_BLOOKS.bird, blooks: ['bird'], tokens: 0, customBlooks: [] });
   writeUsers(users);
   res.status(201).json({ message: 'Account created.' });
 });
@@ -725,15 +773,17 @@ app.put('/api/admin/credits', requireOwner, (req, res) => {
 // ADMIN: RESET ANY USER'S PASSWORD
 // ============================================================================
 app.post('/api/admin/reset-password', requireOwner, (req, res) => {
-  // Admin-only password reset — no length validation, no old-password check
-  const { targetUsername, newPassword } = req.body;
+  const targetUsername = String(req.body.targetUsername || '').trim();
+  const newPassword = String(req.body.newPassword || '');
+  if (newPassword.length < 8 || newPassword.length > 200) return res.status(400).json({ message: 'Password must be 8–200 characters.' });
+  if (targetUsername.toLowerCase() === OWNER_USERNAME.toLowerCase() && req.username.toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only the primary owner can reset the owner password.' });
   const users = readUsers();
-  const target = users.find(u => u.username === targetUsername);
-  if (!target) return res.status(404).json({ message: "User not found" });
-
-  target.password = newPassword;
+  const target = users.find(u => u.username.toLowerCase() === targetUsername.toLowerCase());
+  if (!target) return res.status(404).json({ message: 'User not found.' });
+  target.password = hashPassword(newPassword);
   writeUsers(users);
-  res.json({ message: `Password for ${targetUsername} has been reset!` });
+  revokeUserSessions(target.username);
+  res.json({ message: 'Password reset. That account must sign in again.' });
 });
 
 // ============================================================================
@@ -763,14 +813,9 @@ app.post('/api/admin/add-blook', requireOwner, (req, res) => {
 // ============================================================================
 app.post('/api/owner/approve-delete', requireOwner, (req, res) => {
   // Owner-only handler for pending deleteRequested flags — approve permanently removes, deny clears the flag
-  const { ownerUsername, targetUsername, approve } = req.body;
+  const { targetUsername, approve } = req.body;
+  if (!req.username || req.username.toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only the primary Owner can approve account deletions.' });
   let users = readUsers();
-  const owner = users.find(u => u.username === ownerUsername);
-
-  if (!owner || (owner.role !== 'owner' && owner.username !== OWNER_USERNAME)) {
-    // Requires the caller to be the owner (by role or by canonical username)
-    return res.status(403).json({ message: "Only the Owner can approve account deletions!" });
-  }
 
   if (String(targetUsername).toLowerCase() === OWNER_USERNAME.toLowerCase()) {
     // Owner can never be deleted even by themselves
@@ -875,21 +920,27 @@ const formatChatMessage = (message, users, badgeData) => {
 
 // Keep the signed-in player's token balance synchronized with the server.
 app.post('/api/profile/balance', (req, res) => {
+  // Legacy client sync: allow one initial 500-token grant, then only accept
+  // balance reductions. Clients can no longer mint tokens through this route.
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please log in again.' });
   const amount = Number(req.body.tokens);
-  if (!Number.isSafeInteger(amount) || amount < 0 || amount > 100000000) {
-    return res.status(400).json({ message: 'Invalid token balance.' });
-  }
-  const users = readUsers();
-  const account = users.find(user => user.username.toLowerCase() === username.toLowerCase());
+  if (!Number.isSafeInteger(amount) || amount < 0 || amount > 100000000) return res.status(400).json({ message: 'Invalid token balance.' });
+  const users = readUsers(), account = users.find(user => user.username.toLowerCase() === username.toLowerCase());
   if (!account) return res.status(404).json({ message: 'Account not found.' });
-  account.tokens = amount;
-  account.tokensUpdatedAt = Date.now();
-  writeUsers(users);
+  const current = Math.max(0, Number(account.tokens) || 0);
+  if (!account.tokensUpdatedAt) {
+    account.tokens = Number.isSafeInteger(account.tokens) && account.tokens >= 0 ? current : 500;
+    account.tokensUpdatedAt = Date.now();
+    writeUsers(users);
+  } else if (amount <= current) {
+    account.tokens = amount;
+    account.tokensUpdatedAt = Date.now();
+    writeUsers(users);
+  }
   res.set('Cache-Control', 'no-store');
-  res.json({ tokens: account.tokens, tokensUpdatedAt: account.tokensUpdatedAt });
+  res.json({ tokens: Math.max(0, Number(account.tokens) || 0), tokensUpdatedAt: Number(account.tokensUpdatedAt) || 0 });
 });
 
 app.get('/api/me', (req, res) => {
@@ -917,7 +968,7 @@ app.get('/api/chat', (req, res) => {
 // ============================================================================
 // CHAT POST ROUTE
 // ============================================================================
-app.post('/api/message/send', (req, res) => {
+app.post('/api/message/send', rateLimit('chat messages', 8, 5000), (req, res) => {
   // Resolve the sender from the same login token used by /api/me; never trust a client-supplied username.
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
@@ -926,7 +977,7 @@ app.post('/api/message/send', (req, res) => {
   if (message.length < 1 || message.length > 200) return res.status(400).json({ message: 'Enter a message (up to 200 characters).' });
   const users = readUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
   const now = Date.now();
-  if (!account) return res.status(401).json({ message: 'Your account was not found. Please log in again.' });
+  if (!account || account.mod?.banned || account.mod?.deleted) return res.status(401).json({ message: 'Your account is unavailable. Please log in again.' });
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
   const item = formatChatMessage({ id: now.toString(36) + Math.random().toString(36).slice(2, 8), username: account.username, message, ts: now }, users, badgeData);
   // Merge the latest persisted history before appending so messages aren't lost
@@ -940,7 +991,7 @@ app.post('/api/message/send', (req, res) => {
   writeChat(chatCache).then(() => {
     const event = JSON.stringify({ type: 'message', message: item });
     for (const client of chatSockets.clients) {
-      if (client.readyState === WebSocket.OPEN) {
+      if (client.readyState === WebSocket.OPEN && client.isAuthenticated) {
         if (client.bufferedAmount < 1024 * 1024) client.send(event);
       }
     }
@@ -1110,7 +1161,7 @@ app.post('/api/admin/reward-online', requireOwner, (req, res) => {
 // ============================================================================
 const PORT = process.env.PORT || 3000; // Port from env (Railway-provided) or 3000 locally
 const server = http.createServer(app);
-const chatSockets = new WebSocket.Server({ noServer: true });
+const chatSockets = new WebSocket.Server({ noServer: true, maxPayload: 2048 });
 
 server.on('upgrade', (request, socket, head) => {
   if (new URL(request.url, 'http://localhost').pathname !== '/ws/chat') {
@@ -1121,10 +1172,24 @@ server.on('upgrade', (request, socket, head) => {
 });
 
 chatSockets.on('connection', client => {
-  const users = readUsers();
-  const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
-  const messages = readChat().slice(-CHAT_HISTORY_LIMIT).map(message => formatChatMessage(message, users, badgeData));
-  client.send(JSON.stringify({ type: 'history', messages }));
+  client.isAuthenticated = false;
+  const authTimeout = setTimeout(() => client.close(1008, 'Authentication required'), 5000);
+  client.on('message', raw => {
+    if (client.isAuthenticated) return;
+    let packet;
+    try { packet = JSON.parse(String(raw)); } catch (_) { client.close(1008, 'Invalid authentication'); return; }
+    if (!packet || packet.type !== 'auth') { client.close(1008, 'Authentication required'); return; }
+    const username = getSessionUsername(String(packet.token || ''));
+    const users = readUsers();
+    const account = username && users.find(u => u.username.toLowerCase() === username.toLowerCase());
+    if (!account || account.mod?.banned || account.mod?.deleted) { client.close(1008, 'Sign in required'); return; }
+    clearTimeout(authTimeout);
+    client.isAuthenticated = true;
+    const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
+    const messages = readChat().slice(-CHAT_HISTORY_LIMIT).map(message => formatChatMessage(message, users, badgeData));
+    client.send(JSON.stringify({ type: 'history', messages }));
+  });
+  client.on('close', () => clearTimeout(authTimeout));
 });
 
 server.listen(PORT, "0.0.0.0", () => {
