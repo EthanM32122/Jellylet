@@ -217,3 +217,38 @@ body:has(.wrap) button{border-radius:11px!important}
   .socials{display:none!important}
   .main{padding:18px 13px!important}
 }
+
+
+/* Sidebar visibility + logout placement */
+.sidebar{
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:100vh!important;
+}
+.sidebar-nav{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.sidebar-nav a{flex-shrink:0!important}
+.sidebar-nav a.logout{
+  position:sticky!important;
+  bottom:0!important;
+  z-index:2;
+  flex-shrink:0!important;
+  margin-top:auto!important;
+  box-shadow:0 -7px 14px rgba(80,0,15,.12)!important;
+}
+.socials{flex-shrink:0!important}
+@media(max-width:760px){
+  .sidebar{min-height:0!important}
+  .sidebar-nav{
+    flex:0 0 auto!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+  }
+  .sidebar-nav a.logout{position:static!important}
+}
