@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 /* Jellylet UI polish — presentation layer only; game logic is untouched. */
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Titan+One&display=swap');
 :root{--jl-ink:#fff;--jl-muted:rgba(255,255,255,.72);--jl-panel:rgba(30,12,18,.82);--jl-panel2:rgba(48,18,27,.88);--jl-line:rgba(255,255,255,.14);--jl-red:#ff343d;--jl-green:#42df79;--jl-gold:#ffd45c}
@@ -255,7 +256,6 @@ body:has(.wrap) button{border-radius:11px!important}
 
 
 /* ===== JELLYLET PIXEL PROFILE THEME (inspired by the supplied reference) ===== */
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 :root{--jl-bg:#090909;--jl-panel:#1b1b1b;--jl-edge:#454545;--jl-pixel:#f4f4f4}
 html{background:#090909!important}
 html::before{background:none!important;animation:none!important}
