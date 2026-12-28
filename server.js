@@ -342,8 +342,17 @@ app.get('/api/user/:username', (req, res) => {
   const users = readUsers();
   const user = users.find(u => u.username.toLowerCase() === String(req.params.username).toLowerCase());
   if (!user) return res.status(404).json({ message: "User not found" });
-  const { password, ...safeUser } = user; // strip password
-  res.set('Cache-Control', 'no-store'); // sensitive data — never cache
+  const safeUser = {
+    username: user.username,
+    role: user.role || 'user',
+    pfp: typeof user.pfp === 'string' ? user.pfp : '',
+    tokens: Math.max(0, Number(user.tokens) || 0),
+    blooks: Array.isArray(user.blooks) ? user.blooks : [],
+    customBlooks: Array.isArray(user.customBlooks) ? user.customBlooks : [],
+    badges: Array.isArray(user.badges) ? user.badges : [],
+    publicStats: user.publicStats && typeof user.publicStats === 'object' ? user.publicStats : {}
+  };
+  res.set('Cache-Control', 'no-store');
   res.json(safeUser);
 });
 
@@ -352,7 +361,7 @@ app.get('/api/user/:username', (req, res) => {
 // ============================================================================
 app.post('/api/settings/update', (req, res) => {
   // Settings changes are bound to the authenticated session, never a client-selected account.
-  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const sessionUsername = getSessionUsername(token);
   if (!sessionUsername) return res.status(401).json({ message: 'Please log in again.' });
   const users = readUsers();
@@ -381,7 +390,7 @@ app.post('/api/settings/update', (req, res) => {
 });
 
 app.post('/api/settings/request-delete', (req, res) => {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const sessionUsername = getSessionUsername(token);
   if (!sessionUsername) return res.status(401).json({ message: 'Please log in again.' });
   const users = readUsers();
