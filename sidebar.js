@@ -74,8 +74,7 @@
     out.append(oi, document.createTextNode('Logout'));
     nav.appendChild(out);
 
-    // Verify admin status from the authenticated server session as well as the
-    // local username, so the Admin link appears even if the cached username is stale.
+    // Admin pages still enforce permissions on the server; this only controls the sidebar link.
     // The server only recognizes the configured owner and Oceanlet as admins.
     // Their local username already adds the Admin link above, so don't make an
     // extra synchronous-account lookup on every page navigation. Keep a fallback
@@ -94,7 +93,7 @@
     // This keeps navigation instant without downloading every page up front.
     var warmed = Object.create(null);
     function warmPage(url) {
-      if (!url || warmed[url] || /^(https?:)?\\/\\//i.test(url) || url.charAt(0) === '#') return;
+      if (!url || warmed[url] || url.indexOf('://') !== -1 || url.slice(0, 2) === '//' || url.charAt(0) === '#') return;
       warmed[url] = true;
       var hint = document.createElement('link');
       hint.rel = 'prefetch';
