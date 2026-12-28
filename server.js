@@ -875,15 +875,23 @@ const readChatFromDisk = () => {
   }
 };
 let chatCache = readChatFromDisk();
-const readChat = () => {
-  // Refresh from the persistent file on every history read. This also keeps separate
-  // app instances in sync when a host routes a returning visitor to another instance.
-  const diskMessages = readChatFromDisk();
-  if (diskMessages.length) {
-    const merged = new Map();
-    [...diskMessages, ...chatCache].forEach(message => merged.set(String(message.id), message));
-    chatCache = [...merged.values()].sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0)).slice(-CHAT_HISTORY_LIMIT);
+// Chat requests reuse a short-lived account snapshot instead of synchronously
+// parsing accounts.json (which can contain large uploaded profile images) on
+// every history fetch, WebSocket connection, and message send.
+let chatUsersCache = null;
+let chatUsersCacheAt = 0;
+function readChatUsers() {
+  const now = Date.now();
+  if (!chatUsersCache || now - chatUsersCacheAt > 2000) {
+    chatUsersCache = readUsers();
+    chatUsersCacheAt = now;
   }
+  return chatUsersCache;
+}
+const readChat = () => {
+  // The cache is loaded once at boot and updated on every send. Re-reading and
+  // parsing the JSON file for every visitor/message blocked the Node event loop.
+  // Railway's single app instance serves this cache; writes remain persisted below.
   return chatCache;
 };
 
@@ -994,7 +1002,7 @@ app.get('/api/chat', (req, res) => {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
   if (!username) return res.status(401).json({ message: 'Please sign in to view chat.' });
-  const users = readUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+  const users = readChatUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
   if (!account || account.mod?.banned || account.mod?.deleted) return res.status(403).json({ message: 'This account cannot access chat.' });
   res.set('Cache-Control', 'no-store');
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
@@ -1011,7 +1019,7 @@ app.post('/api/message/send', rateLimit('chat messages', 8, 5000), (req, res) =>
   if (!username) return res.status(401).json({ message: 'Your session expired. Please log in again.' });
   const message = String(req.body.message || '').trim();
   if (message.length < 1 || message.length > 200) return res.status(400).json({ message: 'Enter a message (up to 200 characters).' });
-  const users = readUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+  const users = readChatUsers(), account = users.find(u => u.username.toLowerCase() === username.toLowerCase());
   const now = Date.now();
   if (!account || account.mod?.banned || account.mod?.deleted) return res.status(401).json({ message: 'Your account is unavailable. Please log in again.' });
   const badgeData = { order: readBadgeOrder(), definitions: allBadgeDefs(), artwork: readBadgeArt() };
@@ -1216,7 +1224,7 @@ chatSockets.on('connection', client => {
     try { packet = JSON.parse(String(raw)); } catch (_) { client.close(1008, 'Invalid authentication'); return; }
     if (!packet || packet.type !== 'auth') { client.close(1008, 'Authentication required'); return; }
     const username = getSessionUsername(String(packet.token || ''));
-    const users = readUsers();
+    const users = readChatUsers();
     const account = username && users.find(u => u.username.toLowerCase() === username.toLowerCase());
     if (!account || account.mod?.banned || account.mod?.deleted) { client.close(1008, 'Sign in required'); return; }
     clearTimeout(authTimeout);
