@@ -225,14 +225,6 @@ if (process.env.OWNER_INITIAL_PASSWORD) {
   }
 }
 
-// One-time at-rest migration: upgrade every remaining legacy plaintext password
-// immediately at boot, without changing anyone's password or requiring a login.
-{
-  const existing = readUsers();
-  let changed = false;
-  for (const user of existing) {
-    if (typeof user.password === 'string' && !user.password.startsWith('scrypt
-
 // ============================================================================
 // USER DATABASE READER
 // ============================================================================
