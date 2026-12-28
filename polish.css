@@ -171,3 +171,37 @@ body:has(.wrap) button{border-radius:11px!important}
 .sidebar .title{letter-spacing:-.3px!important}
 @media(max-width:900px){.sidebar{width:195px!important;min-width:195px!important}}
 @media(max-width:700px){.sidebar{width:100%!important;min-width:0!important}.sidebar-nav a{min-height:38px!important}}
+
+/* Global chat visual refresh */
+.chat-shell{max-width:1120px!important;border-radius:20px!important;background:linear-gradient(150deg,#24131f,#160d17)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 22px 55px rgba(0,0,0,.3)!important}
+.chat-head{height:66px!important;padding:0 22px!important;background:linear-gradient(110deg,#e52b43,#a9122b)!important;border-bottom:1px solid rgba(255,255,255,.16)!important}
+.chat-heading{font-family:"Titan One",sans-serif!important;font-weight:400!important;font-size:21px!important;letter-spacing:.2px}
+.chat-online{color:#ffe8ec!important}
+.chat-online:before{background:#75f1a0!important;box-shadow:0 0 0 4px rgba(117,241,160,.13)}
+#log{padding:20px 22px!important;background:linear-gradient(180deg,rgba(16,8,15,.96),rgba(24,11,20,.96))!important}
+.msg{padding:10px 12px!important;margin:3px 0!important;border:1px solid transparent;border-radius:14px;transition:background .15s,border-color .15s}
+.msg:hover{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.07)}
+.msg .pfp{width:42px!important;height:42px!important;border-radius:13px!important;border:1px solid rgba(255,255,255,.16)!important}
+.msg .name{font-size:14px!important;color:#ffb7c2!important}
+.msg .text{font-size:14px!important;line-height:1.55!important;color:#f3eaf0!important}
+.msg .time{color:#9e8797!important}
+.chat-form{padding:14px 16px!important;background:#25131f!important;border-top:1px solid rgba(255,255,255,.1)!important}
+.chat-form input{height:46px!important;border-radius:12px!important;background:#160c17!important;border:1px solid rgba(255,255,255,.16)!important}
+.chat-form input:focus{border-color:#ff7186!important;box-shadow:0 0 0 3px rgba(255,80,110,.14)}
+.chat-form button{min-height:46px!important;border-radius:12px!important;background:linear-gradient(180deg,#ff657a,#d91d3b)!important;box-shadow:0 4px 0 #8c142b!important}
+.chat-form button:hover{filter:brightness(1.08);background:linear-gradient(180deg,#ff7d8e,#e52645)!important}
+#err{background:#5b2335!important;color:#ffe4e9!important}
+@media(max-width:640px){#log{padding:10px!important}.msg{padding:8px!important}.chat-head{height:56px!important}.chat-form{padding:9px!important}}
+/* Leaderboard refinement */
+.lb-title{font-family:"Titan One",sans-serif!important;font-weight:400!important;letter-spacing:.1px}
+.lb-sub{color:rgba(255,255,255,.78)!important}
+.lb-row{min-height:76px;border-radius:15px!important;background:linear-gradient(105deg,rgba(255,255,255,.085),rgba(255,255,255,.035))!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 5px 16px rgba(0,0,0,.12)}
+.lb-row:hover{transform:translateY(-2px)!important;background:rgba(255,255,255,.12)!important}
+.lb-row.me{border-color:#ff8294!important;background:linear-gradient(100deg,rgba(255,87,111,.24),rgba(255,255,255,.07))!important}
+.lb-row.gold{border-color:rgba(255,215,0,.55)!important}
+.lb-row.silver{border-color:rgba(220,225,235,.48)!important}
+.lb-row.bronze{border-color:rgba(205,127,50,.55)!important}
+.lb-tokens{white-space:nowrap;color:#ffe58a!important}
+.lb-list{padding:14px!important}
+.lb-row .avatar{border-radius:15px!important}
+.admin-password-reset{padding:13px;margin:12px 0;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.12)}
