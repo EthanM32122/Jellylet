@@ -260,7 +260,7 @@ const readUsers = () => {
   let changed = false;
   for (const user of existing) {
     if (typeof user.password === 'string' && !user.password.startsWith('scrypt$')) {
-      if (user.password === '123') user.mustResetPassword = true;
+      if (user.password === '123' && user.role !== 'owner' && !isAdminUsername(user.username)) user.mustResetPassword = true;
       user.password = hashPassword(user.password);
       changed = true;
     }
