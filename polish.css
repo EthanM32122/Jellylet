@@ -122,3 +122,32 @@ body:has(.wrap) button{min-height:39px!important;padding:9px 15px!important}
  body:has(.wrap) .grid{grid-template-columns:1fr!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Compact Blacket-style navigation rail; preserve Jellylet's original page background. */
+.sidebar{
+  flex:0 0 146px!important;width:146px!important;min-width:146px!important;
+  padding:8px 7px!important;background:rgba(35,35,35,.97)!important;
+  border-right:1px solid rgba(255,255,255,.1)!important;box-shadow:5px 0 20px rgba(0,0,0,.18)!important;
+}
+.sidebar .title{
+  min-height:40px!important;margin:0 0 12px!important;padding:3px!important;
+  background:none!important;border:0!important;border-radius:0!important;
+  font:900 23px/1.2 "Titan One",Nunito,sans-serif!important;color:#fff!important;
+  text-shadow:0 2px 0 rgba(0,0,0,.2)!important;
+}
+.sidebar-nav{gap:1px!important}
+.sidebar-nav a{
+  min-height:30px!important;padding:5px 6px!important;gap:7px!important;
+  border:0!important;border-radius:7px!important;background:transparent!important;
+  color:rgba(255,255,255,.91)!important;font:800 13px/1.2 Nunito,sans-serif!important;
+}
+.sidebar-nav a .ico{flex:0 0 19px!important;width:19px!important;height:19px!important;font-size:14px!important;color:#fff!important}
+.sidebar-nav a:hover{transform:translateX(2px)!important;background:rgba(255,255,255,.1)!important}
+.sidebar-nav a.active{background:linear-gradient(90deg,rgba(240,68,85,.3),rgba(49,207,118,.12))!important;box-shadow:inset 3px 0 #55df88!important;color:#fff!important}
+.sidebar-nav a.active .ico{color:#8df0b0!important}
+@media(max-width:760px){
+  .sidebar{width:100%!important;min-width:0!important;flex-basis:auto!important}
+  .sidebar .title{min-height:34px!important;font-size:21px!important}
+  .sidebar-nav a{min-height:36px!important;padding:7px 9px!important}
+}
