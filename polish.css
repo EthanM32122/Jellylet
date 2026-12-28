@@ -252,3 +252,36 @@ body:has(.wrap) button{border-radius:11px!important}
   }
   .sidebar-nav a.logout{position:static!important}
 }
+
+
+/* ===== JELLYLET PIXEL PROFILE THEME (inspired by the supplied reference) ===== */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+:root{--jl-bg:#090909;--jl-panel:#1b1b1b;--jl-edge:#454545;--jl-pixel:#f4f4f4}
+html{background:#090909!important}
+html::before{background:none!important;animation:none!important}
+html::after{display:none!important}
+body{background:#090909!important;color:#f5f5f5!important}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(150deg,#090909 0 112px,#111 112px 170px,#090909 170px 280px);opacity:.95}
+.christmas-lights{display:none!important}
+/* Narrow icon rail that smoothly expands on hover/focus. */
+.sidebar{z-index:30;width:78px!important;min-width:78px!important;height:100vh!important;min-height:100vh!important;position:sticky!important;top:0!important;overflow:visible!important;padding:16px 9px!important;background:#080808!important;border-right:3px solid #303030!important;box-shadow:8px 0 28px rgba(0,0,0,.42)!important;transition:width .28s cubic-bezier(.2,.8,.2,1),min-width .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease!important}
+.sidebar:hover,.sidebar:focus-within{width:218px!important;min-width:218px!important;box-shadow:12px 0 34px rgba(0,0,0,.58)!important}
+.sidebar .title{height:54px!important;min-height:54px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;margin:0 0 16px!important;padding:0!important;font-family:"Press Start 2P",monospace!important;font-size:10px!important;letter-spacing:-1px!important;color:#fff!important;text-shadow:2px 2px 0 #777!important;white-space:nowrap!important;transition:font-size .2s ease!important}
+.sidebar:hover .title,.sidebar:focus-within .title{font-size:17px!important}
+.sidebar-nav{gap:5px!important;overflow-x:hidden!important}
+.sidebar-nav a{position:relative!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:13px!important;min-height:43px!important;padding:8px 12px!important;margin:0!important;border:1px solid transparent!important;border-radius:5px!important;background:transparent!important;color:#d5d5d5!important;font:900 0px Nunito,sans-serif!important;white-space:nowrap!important;overflow:hidden!important;transition:background .18s ease,border-color .18s ease,transform .18s ease,color .18s ease,font-size .18s ease!important}
+.sidebar-nav a::before{flex:0 0 25px!important;width:25px!important;min-width:25px!important;height:25px!important;font-size:19px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#c9c9c9!important;filter:drop-shadow(1px 2px 0 #333)}
+.sidebar-nav a:hover,.sidebar-nav a:focus-visible{background:#202020!important;border-color:#505050!important;color:#fff!important;transform:translateX(3px)!important}
+.sidebar-nav a.active{background:linear-gradient(90deg,rgba(53,220,112,.2),rgba(255,255,255,.035))!important;border-color:rgba(68,235,129,.42)!important;box-shadow:inset 3px 0 #42df79!important;color:#fff!important}
+.sidebar-nav a.active::before{color:#72f49c!important}
+.sidebar:hover .sidebar-nav a,.sidebar:focus-within .sidebar-nav a{font-size:13px!important}
+.sidebar-nav a.logout{margin-top:auto!important;border-top:1px solid #333!important;padding-top:12px!important}
+.sidebar-nav a .ico{display:none!important}
+@keyframes jlRailIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.sidebar-nav a{animation:jlRailIn .35s both}
+.sidebar-nav a:nth-child(2){animation-delay:.025s}.sidebar-nav a:nth-child(3){animation-delay:.05s}.sidebar-nav a:nth-child(4){animation-delay:.075s}.sidebar-nav a:nth-child(5){animation-delay:.1s}.sidebar-nav a:nth-child(6){animation-delay:.125s}.sidebar-nav a:nth-child(7){animation-delay:.15s}.sidebar-nav a:nth-child(8){animation-delay:.175s}
+.main{min-width:0!important;max-width:none!important;padding:28px clamp(16px,2.5vw,36px)!important}
+.main h1,.main h2,.main h3{font-family:"Press Start 2P",monospace!important;text-shadow:2px 2px 0 #555!important;letter-spacing:-1px!important}
+.panel,.card,.stat-card,.hero,.auth-card,.chat-box,.chat-panel,.market-card,.blook-card,.pack-card,.profile-card,.settings-card{border-radius:5px!important;border:2px solid #444!important;background:#1b1b1b!important;box-shadow:5px 5px 0 rgba(0,0,0,.5)!important}
+@media(max-width:760px){.sidebar{width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;position:relative!important;padding:8px!important;border-right:0!important;border-bottom:2px solid #333!important}.sidebar:hover,.sidebar:focus-within{width:100%!important;min-width:0!important}.sidebar .title{height:34px!important;min-height:34px!important;margin:0 0 5px!important}.sidebar:hover .title,.sidebar:focus-within .title{font-size:10px!important}.sidebar-nav{display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important}.sidebar-nav a,.sidebar:hover .sidebar-nav a,.sidebar:focus-within .sidebar-nav a{flex:0 0 auto!important;width:42px!important;min-height:40px!important;justify-content:center!important;padding:7px!important;font-size:0!important}.sidebar-nav a::before{margin:0!important}.main{padding:17px 12px!important}}
+@media(prefers-reduced-motion:reduce){.sidebar,.sidebar-nav a{transition:none!important;animation:none!important}}
