@@ -10,7 +10,7 @@ button:active,.btn:active{transform:translateY(1px) scale(.99)}
 .sidebar{width:218px!important;min-width:218px!important;padding:18px 13px!important;background:linear-gradient(180deg,#e92332 0%,#c91428 100%)!important;border-right:1px solid rgba(255,255,255,.2)!important;box-shadow:10px 0 35px rgba(42,0,10,.18)}
 .sidebar .title{font-size:30px!important;margin:4px 0 25px!important;text-shadow:0 3px 0 rgba(0,0,0,.15)!important}
 .sidebar-nav{gap:5px!important}
-.sidebar-nav a{min-height:42px!important;padding:9px 12px!important;gap:11px!important;border-radius:12px!important;font-size:14px!important;font-weight:900!important;transition:background .16s ease,transform .16s ease!important}
+.sidebar-nav a{min-height:42px!important;padding:9px 12px!important;gap:11px!important;border-radius:12px!important;font-size:13px!important;font-weight:900!important;transition:background .16s ease,transform .16s ease!important}
 .sidebar-nav a::before{width:21px!important;min-width:21px!important;font-size:15px!important}
 .sidebar-nav a:hover{background:rgba(255,255,255,.13)!important;transform:translateX(3px)!important}
 .sidebar-nav a.active{background:rgba(255,255,255,.2)!important;box-shadow:inset 3px 0 0 #fff!important}
@@ -58,9 +58,9 @@ body{line-height:1.55}
 .shell{align-items:stretch}
 .sidebar{
   position:sticky!important;top:0!important;align-self:flex-start!important;
-  width:252px!important;min-width:252px!important;height:100vh!important;
+  width:210px!important;min-width:210px!important;height:100vh!important;
   min-height:100vh!important;max-height:100vh!important;overflow-y:auto!important;
-  padding:22px 15px 16px!important;
+  padding:18px 12px 14px!important;
   background:linear-gradient(165deg,#ef3043 0%,#d51b32 48%,#a80e27 100%)!important;
   border-right:1px solid rgba(255,255,255,.2)!important;
   box-shadow:12px 0 36px rgba(32,0,10,.25),inset -1px 0 rgba(255,255,255,.08)!important;
@@ -73,15 +73,15 @@ body{line-height:1.55}
 }
 .sidebar .title{
   position:relative;display:flex!important;align-items:center;justify-content:center;
-  min-height:66px;margin:0 0 20px!important;padding:10px!important;
-  font-size:34px!important;letter-spacing:.2px!important;
+  min-height:58px;margin:0 0 15px!important;padding:10px!important;
+  font-size:30px!important;letter-spacing:.2px!important;
   background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.18);
   border-radius:18px!important;box-shadow:0 7px 0 rgba(93,0,17,.15),inset 0 1px rgba(255,255,255,.18);
 }
-.sidebar-nav{position:relative;display:flex!important;flex-direction:column!important;gap:6px!important;flex:1}
+.sidebar-nav{position:relative;display:flex!important;flex-direction:column!important;gap:5px!important;flex:1}
 .sidebar-nav a{
-  position:relative;display:flex!important;align-items:center!important;gap:13px!important;
-  min-height:47px!important;padding:10px 13px!important;margin:0!important;
+  position:relative;display:flex!important;align-items:center!important;gap:11px!important;
+  min-height:43px!important;padding:9px 11px!important;margin:0!important;
   border:1px solid transparent!important;border-radius:14px!important;
   color:#fff!important;font-size:14px!important;font-weight:900!important;
   letter-spacing:.15px;line-height:1.15!important;
@@ -93,8 +93,8 @@ body{line-height:1.55}
   width:23px!important;min-width:23px!important;height:23px;
   font-size:16px!important;opacity:.98;
 }
-.sidebar-nav a .ico{display:inline-flex!important;align-items:center;justify-content:center;width:23px;min-width:23px;height:23px;font-size:17px}
-.sidebar-nav a .ico svg{width:19px;height:19px;fill:currentColor}
+.sidebar-nav a .ico{display:inline-flex!important;align-items:center;justify-content:center;width:21px;min-width:21px;height:21px;font-size:16px}
+.sidebar-nav a .ico svg{width:18px;height:18px;fill:currentColor}
 .sidebar-nav a:hover{
   transform:translateX(4px)!important;background:rgba(255,255,255,.13)!important;
   border-color:rgba(255,255,255,.1)!important;box-shadow:inset 3px 0 rgba(255,255,255,.4)!important;
@@ -163,3 +163,11 @@ body:has(.wrap) button{border-radius:11px!important}
 
 /* The shared JS sidebar already renders its own Font Awesome icon element. */
 .sidebar-nav a:has(.ico)::before{display:none!important;content:none!important}
+
+/* Compact premium sidebar refinement */
+.sidebar{width:210px!important;min-width:210px!important}
+.sidebar-nav a{min-height:42px!important;border-radius:12px!important;letter-spacing:.05px!important}
+.sidebar-nav a:hover{transform:translateX(3px)!important}
+.sidebar .title{letter-spacing:-.3px!important}
+@media(max-width:900px){.sidebar{width:195px!important;min-width:195px!important}}
+@media(max-width:700px){.sidebar{width:100%!important;min-width:0!important}.sidebar-nav a{min-height:38px!important}}
