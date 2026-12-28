@@ -355,6 +355,7 @@ app.post('/api/settings/update', (req, res) => {
   if (newUsername !== undefined && newUsername !== '') {
     const clean = String(newUsername).trim();
     if (!/^[a-zA-Z0-9_]{3,30}$/.test(clean)) return res.status(400).json({ message: 'Username must be 3–30 letters, numbers, or underscores.' });
+    if (clean.toLowerCase() !== user.username.toLowerCase() && [OWNER_USERNAME.toLowerCase(),'oceanlet'].includes(clean.toLowerCase())) return res.status(409).json({ message: 'That username is reserved.' });
     if (clean.toLowerCase() !== user.username.toLowerCase() && users.some(u => u.username.toLowerCase() === clean.toLowerCase())) return res.status(409).json({ message: 'Username already taken.' });
     user.username = clean;
   }
@@ -523,12 +524,7 @@ app.put('/api/admin/market/custom', requireOwner, (req, res) => {
 // ============================================================================
 // ADMIN: LIST ALL USERS
 // ============================================================================
-app.get('/api/admin/users', (req, res) => {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  const requester = getSessionUsername(token);
-  if (!requester || !isAdminUsername(requester)) {
-    return res.status(403).json({ message: 'Owner access required.' });
-  }
+app.get('/api/admin/users', requireOwner, (req, res) => {
   // Keep the user list lightweight: large uploaded Blook/PFP data belongs in the detail request.
   res.set('Cache-Control', 'no-store');
   res.json(readUsers().map(u => ({
@@ -538,12 +534,7 @@ app.get('/api/admin/users', (req, res) => {
   })));
 });
 
-app.get('/api/admin/user/:username', (req, res) => {
-  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
-  const requester = getSessionUsername(token);
-  if (!requester || !isAdminUsername(requester)) {
-    return res.status(403).json({ message: 'Admin access required.' });
-  }
+app.get('/api/admin/user/:username', requireOwner, (req, res) => {
   const user = readUsers().find(u => u.username.toLowerCase() === String(req.params.username || '').toLowerCase());
   if (!user) return res.status(404).json({ message: 'Account not found.' });
   const { password, ...safeUser } = user;
@@ -702,8 +693,12 @@ app.post('/api/admin/delete-user', requireOwner, (req, res) => {
   // Admin-only permanent account removal — refuses to delete the owner
   const name = String(req.body.username || '');
   if (name.toLowerCase() === OWNER_USERNAME.toLowerCase()) return res.status(400).json({ message: 'Cannot delete owner.' });
-  const users = readUsers(), next = users.filter(u => u.username.toLowerCase() !== name.toLowerCase());
-  if (next.length === users.length) return res.status(404).json({ message: 'User not found.' });
+  const users = readUsers();
+  const target = users.find(u => u.username.toLowerCase() === name.toLowerCase());
+  if (!target) return res.status(404).json({ message: 'User not found.' });
+  if (isAdminUsername(target.username) && req.username.toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only the primary owner can remove an admin account.' });
+  const next = users.filter(u => u.username.toLowerCase() !== name.toLowerCase());
+  revokeUserSessions(target.username);
   writeUsers(next);
   res.json({ message: 'Account deleted.' });
 });
@@ -785,7 +780,7 @@ app.post('/api/admin/reset-password', requireOwner, (req, res) => {
   const targetUsername = String(req.body.targetUsername || '').trim();
   const newPassword = String(req.body.newPassword || '');
   if (newPassword.length < 8 || newPassword.length > 200) return res.status(400).json({ message: 'Password must be 8–200 characters.' });
-  if (targetUsername.toLowerCase() === OWNER_USERNAME.toLowerCase() && req.username.toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only the primary owner can reset the owner password.' });
+  if (isAdminUsername(targetUsername) && req.username.toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only the primary owner can reset an admin password.' });
   const users = readUsers();
   const target = users.find(u => u.username.toLowerCase() === targetUsername.toLowerCase());
   if (!target) return res.status(404).json({ message: 'User not found.' });
@@ -833,12 +828,16 @@ app.post('/api/owner/approve-delete', requireOwner, (req, res) => {
   }
   if (approve) {
     // Approve — filter the target out entirely
-    users = users.filter(u => u.username !== targetUsername);
+    const target = users.find(u => u.username.toLowerCase() === String(targetUsername || '').toLowerCase());
+    if (!target) return res.status(404).json({ message: 'Account not found.' });
+    if (isAdminUsername(target.username) && req.username.toLowerCase() !== OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'Only the primary owner can remove an admin account.' });
+    users = users.filter(u => u.username.toLowerCase() !== target.username.toLowerCase());
+    revokeUserSessions(target.username);
     writeUsers(users);
     return res.json({ message: `Account "${targetUsername}" has been permanently deleted.` });
   } else {
     // Deny — clear the pending flag
-    const target = users.find(u => u.username === targetUsername);
+    const target = users.find(u => u.username.toLowerCase() === String(targetUsername || '').toLowerCase());
     if (target) target.deleteRequested = false;
     writeUsers(users);
     return res.json({ message: `Deletion request for "${targetUsername}" denied.` });
