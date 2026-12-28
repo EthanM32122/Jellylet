@@ -228,7 +228,7 @@ app.post('/api/register', (req, res) => {
     return res.status(403).json({ message: 'Owner account is provisioned by the server, not public registration.' });
   }
   const users = readUsers();
-  if (users.find(u => u.username.toLowerCase() === username.toLowerCase())) {
+  if (users.find(u => u.username.toLowerCase() === String(username || '').trim().toLowerCase())) {
     // Username collision (case-insensitive)
     return res.status(400).json({ message: "Username already taken" });
   }
@@ -284,38 +284,45 @@ app.get('/api/user/:username', (req, res) => {
 // USER SETTINGS ROUTES
 // ============================================================================
 app.post('/api/settings/update', (req, res) => {
-  // Allows changing username and/or password — NOTE: no auth check; trusts client-supplied currentUsername
-  const { currentUsername, newUsername, newPassword } = req.body;
+  // Settings changes are bound to the authenticated session, never a client-selected account.
+  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const sessionUsername = getSessionUsername(token);
+  if (!sessionUsername) return res.status(401).json({ message: 'Please log in again.' });
   const users = readUsers();
-  const user = users.find(u => u.username === currentUsername);
-  if (!user) return res.status(404).json({ message: "User not found" });
-
-  if (newUsername && newUsername !== currentUsername) {
-    // Rename path — rejects case-insensitive collisions
-    if (users.find(u => u.username.toLowerCase() === newUsername.toLowerCase())) {
-      return res.status(400).json({ message: "Username already taken" });
-    }
-    user.username = newUsername;
+  const user = users.find(u => u.username.toLowerCase() === sessionUsername.toLowerCase());
+  if (!user) return res.status(404).json({ message: 'Account not found.' });
+  const { newUsername, newPassword } = req.body || {};
+  if (newUsername !== undefined && newUsername !== '') {
+    const clean = String(newUsername).trim();
+    if (!/^[a-zA-Z0-9_]{3,30}$/.test(clean)) return res.status(400).json({ message: 'Username must be 3–30 letters, numbers, or underscores.' });
+    if (clean.toLowerCase() !== user.username.toLowerCase() && users.some(u => u.username.toLowerCase() === clean.toLowerCase())) return res.status(409).json({ message: 'Username already taken.' });
+    user.username = clean;
   }
-  if (newPassword) {
-    // Password change path (no old-password verification)
-    user.password = newPassword;
+  if (newPassword !== undefined && newPassword !== '') {
+    const password = String(newPassword);
+    if (password.length < 8 || password.length > 200) return res.status(400).json({ message: 'Password must be at least 8 characters.' });
+    user.password = password;
   }
-
+  // Keep the current session valid if the account name changes.
+  for (const session of sessions.values()) if (session && typeof session === 'object' && session.username.toLowerCase() === sessionUsername.toLowerCase()) session.username = user.username;
   writeUsers(users);
-  res.json({ message: "Settings updated successfully!", user }); // NOTE: leaks password back to client
+  writeSessions();
+  const { password, ...safeUser } = user;
+  res.set('Cache-Control', 'no-store');
+  res.json({ message: 'Settings updated successfully.', user: safeUser });
 });
 
 app.post('/api/settings/request-delete', (req, res) => {
-  // Flags the account for owner-review deletion — does not delete immediately
-  const { username } = req.body;
+  const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+  const sessionUsername = getSessionUsername(token);
+  if (!sessionUsername) return res.status(401).json({ message: 'Please log in again.' });
   const users = readUsers();
-  const user = users.find(u => u.username === username);
-  if (!user) return res.status(404).json({ message: "User not found" });
-
+  const user = users.find(u => u.username.toLowerCase() === sessionUsername.toLowerCase());
+  if (!user) return res.status(404).json({ message: 'Account not found.' });
+  if (user.username.toLowerCase() === OWNER_USERNAME.toLowerCase()) return res.status(403).json({ message: 'The owner account cannot request deletion.' });
   user.deleteRequested = true;
   writeUsers(users);
-  res.json({ message: "Deletion request sent! Waiting for Owner permission." });
+  res.json({ message: 'Deletion request sent! Waiting for Owner permission.' });
 });
 
 // ============================================================================
@@ -385,7 +392,7 @@ app.post('/api/profile/stats', (req, res) => {
     // Every numeric clamped to a sane range; every string truncated — defends against client-supplied garbage
     packs: Math.max(0, Math.min(100000000, Number(input.packs) || 0)),
     messages: Math.max(0, Math.min(100000000, Number(input.messages) || 0)),
-    tokens: Math.max(0, Math.min(100000000, Number(input.tokens) || 0)),
+    tokens: Math.max(0, Number(u.tokens) || 0),
     blooksUnlocked: Math.max(0, Math.min(100000, Number(input.blooksUnlocked) || 0)),
     totalBlooksOwned: Math.max(0, Math.min(10000000, Number(input.totalBlooksOwned) || 0)),
     bestBlook: typeof input.bestBlook === 'string' ? input.bestBlook.slice(0, 60) : 'None yet',
