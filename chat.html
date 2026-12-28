@@ -22,7 +22,7 @@
     .chat-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 19px;background:rgba(0,0,0,.17);border-bottom:1px solid rgba(255,255,255,.12)}
     .chat-top-title{font:400 22px "Titan One",Nunito,sans-serif;color:#fff}
     .chat-top-sub{font:700 11px Nunito,sans-serif;color:rgba(255,255,255,.52);margin-top:2px}
-    .chat-connection{font:900 10px Nunito,sans-serif;color:#a7f3c2;background:rgba(49,207,118,.12);border:1px solid rgba(49,207,118,.22);border-radius:99px;padding:7px 10px;white-space:nowrap}
+    .chat-user-mini{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:10px;min-width:0}.chat-user-mini img{width:30px;height:30px;object-fit:cover;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:#38343a}.chat-user-mini-copy{min-width:0}.chat-user-mini-name{font:900 11px Nunito,sans-serif;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-user-mini-balance{font:800 10px Nunito,sans-serif;color:#ffd166}.chat-connection{font:900 10px Nunito,sans-serif;color:#a7f3c2;background:rgba(49,207,118,.12);border:1px solid rgba(49,207,118,.22);border-radius:99px;padding:7px 10px;white-space:nowrap}
     .chat-feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
     .chat-empty{margin:auto;text-align:center;color:rgba(255,255,255,.58);font:800 13px Nunito,sans-serif;padding:25px}
     .chat-message{display:flex;align-items:flex-start;gap:10px;animation:chatPop .14s ease-out}
@@ -73,6 +73,7 @@
             <nav class="chat-channel-strip" aria-label="Chat channels"><button class="chat-room active" type="button"><i class="fas fa-hashtag"></i> global</button></nav>
             <header class="chat-top">
               <div><div class="chat-top-title"># global</div><div class="chat-top-sub">Hang out with the Jellylet community</div></div>
+              <div class="chat-user-mini"><img id="myAvatar" alt="" src=""><div class="chat-user-mini-copy"><div class="chat-user-mini-name" id="myName">Player</div><div class="chat-user-mini-balance" id="myTokens">Tokens</div></div></div>
               <span class="chat-connection" id="connectionState">Connecting</span>
             </header>
             <div class="chat-feed" id="chatFeed" aria-live="polite"><div class="chat-empty">Loading messages…</div></div>
