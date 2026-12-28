@@ -267,7 +267,7 @@
       if (DEMO) return url.startsWith(API.me) ? { username: 'Player4' } : demoBoard;
       const sessionToken = localStorage.getItem('jellyletOwnerToken') || '';
       const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: sessionToken ? { Authorization: 'Bearer ' + sessionToken } : {} });
-      if (res.status === 401) { location.href = LOGIN_PAGE; return null; }
+      if (res.status === 401) { location.replace(LOGIN_PAGE); return null; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     }
@@ -328,7 +328,7 @@
           list.replaceChildren();
           const li = document.createElement('li');
           li.className = 'muted-row';
-          li.textContent = 'Could not load the leaderboard. Retrying in 15 seconds...';
+          li.textContent = 'Leaderboard is temporarily unavailable. Retrying automatically…';
           list.appendChild(li);
         }
         if (retryTimer) clearTimeout(retryTimer);
@@ -348,14 +348,15 @@
     /* ===== START ===== */
     async function start() {
       if (DEMO) document.getElementById('demoBanner').classList.add('show');
+      // /api/me is only needed to highlight the signed-in player. If it has a
+      // temporary network failure, still load the public leaderboard.
       try {
         const me = await api(API.me);
-        if (!me) return;
-        meName = me.username;
-        await load();
-      } catch (e) {
-        location.href = LOGIN_PAGE;
+        if (me && me.username) meName = me.username;
+      } catch (error) {
+        if (error && String(error.message).includes('401')) return;
       }
+      await load();
     }
     start();
   })();
