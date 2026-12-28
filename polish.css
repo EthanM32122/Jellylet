@@ -160,3 +160,6 @@ body:has(.wrap) button{border-radius:11px!important}
  body:has(.wrap) .grid{grid-template-columns:1fr!important}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* The shared JS sidebar already renders its own Font Awesome icon element. */
+.sidebar-nav a:has(.ico)::before{display:none!important;content:none!important}
