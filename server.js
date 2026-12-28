@@ -1012,7 +1012,7 @@ app.get('/api/chat', (req, res) => {
 // ============================================================================
 // CHAT POST ROUTE
 // ============================================================================
-app.post('/api/message/send', rateLimit('chat messages', 8, 5000), (req, res) => {
+app.post('/api/message/send', rateLimit('chat messages', 20, 5000), (req, res) => {
   // Resolve the sender from the same login token used by /api/me; never trust a client-supplied username.
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
