@@ -109,6 +109,9 @@
       const message = data.message || data.error || (url + ' returned ' + response.status);
       if (response.status === 401) {
         showError('Your login session expired. Please log in again.');
+        if (!location.pathname.endsWith('/login.html')) {
+          setTimeout(() => { location.replace('login.html'); }, 900);
+        }
       }
       throw new Error(message);
     }
@@ -202,7 +205,12 @@
     try { socket = new WebSocket(protocol + '//' + location.host + '/ws/chat'); }
     catch (_) { loadHistoryFallback(); scheduleReconnect(); return; }
 
-    socket.addEventListener('open', () => { reconnectDelay = 1200; showError(''); socket.send(JSON.stringify({type:'auth',token:TOKEN})); });
+    socket.addEventListener('open', () => {
+      reconnectDelay = 1200;
+      if (!TOKEN) { showError('Please log in to use chat.'); socket.close(); return; }
+      showError('');
+      socket.send(JSON.stringify({type:'auth',token:TOKEN}));
+    });
     socket.addEventListener('message', event => {
       try {
         const packet = JSON.parse(event.data);
@@ -218,8 +226,12 @@
         } else if (packet.type === 'message') renderMessages([packet.message]);
       } catch (_) { showError('A chat update could not be displayed.'); }
     });
-    socket.addEventListener('close', () => {
+    socket.addEventListener('close', event => {
       online.textContent = 'Reconnecting…';
+      if (event && event.code === 1008) {
+        showError('Your chat session is no longer valid. Please log in again.');
+        return;
+      }
       if (!historyLoaded) loadHistoryFallback();
       scheduleReconnect();
     });
