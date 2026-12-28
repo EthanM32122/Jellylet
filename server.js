@@ -217,8 +217,8 @@ const writeUsers = (data) => writeJsonAtomic(JSON_FILE, data); // Convenience wr
 // ============================================================================
 // OWNER ACCOUNT PROVISIONING
 // ============================================================================
-if (process.env.OWNER_INITIAL_PASSWORD) {
-  // Set OWNER_INITIAL_PASSWORD in Railway to create the owner account once if absent (idempotent)
+if (String(process.env.OWNER_INITIAL_PASSWORD || '').length >= 8) {
+  // Set a strong OWNER_INITIAL_PASSWORD in Railway to provision or recover the primary owner account.
   const initial = JSON.parse(fs.readFileSync(JSON_FILE, 'utf8'));
   if (!initial.some(u => u.username.toLowerCase() === OWNER_USERNAME.toLowerCase())) {
     // Owner absent — append a freshly provisioned owner record
