@@ -191,6 +191,8 @@
       }
     } catch (error) {
       showError('Could not load chat history: ' + error.message);
+      historyFallbackStarted = false;
+      setTimeout(loadHistoryFallback, 5000);
     }
   }
 
@@ -200,7 +202,7 @@
     try { socket = new WebSocket(protocol + '//' + location.host + '/ws/chat'); }
     catch (_) { loadHistoryFallback(); scheduleReconnect(); return; }
 
-    socket.addEventListener('open', () => { reconnectDelay = 1200; showError(''); });
+    socket.addEventListener('open', () => { reconnectDelay = 1200; showError(''); socket.send(JSON.stringify({type:'auth',token:TOKEN})); });
     socket.addEventListener('message', event => {
       try {
         const packet = JSON.parse(event.data);
