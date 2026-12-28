@@ -1,0 +1,40 @@
+/* Jellylet Admin — dedicated visual system */
+:root{color-scheme:dark}
+body:has(.wrap){min-height:100vh;background:radial-gradient(ellipse at 15% -10%,#5a203c 0%,#21101f 48%,#120a16 100%)!important}
+body:has(.wrap) .wrap{max-width:1500px!important;padding:34px clamp(14px,3vw,42px)!important}
+body:has(.wrap) .wrap>h1{font-size:clamp(32px,4vw,48px)!important;letter-spacing:.2px!important;text-shadow:0 4px 0 rgba(0,0,0,.2)}
+body:has(.wrap) .wrap>.muted{margin:0 0 22px!important;color:#d8bdce!important;font-size:15px!important}
+#status{position:sticky;top:10px;z-index:10;display:flex;align-items:center;gap:10px;min-height:48px;padding:12px 16px!important;margin:0 0 20px!important;background:rgba(16,8,17,.9)!important;border:1px solid rgba(255,255,255,.14);border-radius:13px!important;backdrop-filter:blur(12px);box-shadow:0 10px 25px rgba(0,0,0,.18)}
+#app{animation:adminEnter .3s ease both}
+body:has(.wrap) .grid{display:grid!important;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)!important;gap:20px!important;align-items:start}
+body:has(.wrap) .grid>section{min-width:0}
+body:has(.wrap) .panel{position:relative;overflow:hidden;padding:22px!important;margin:0 0 18px!important;border-radius:19px!important;background:linear-gradient(145deg,rgba(59,27,47,.96),rgba(30,14,29,.97))!important;border:1px solid rgba(255,255,255,.13)!important;box-shadow:0 12px 28px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.045)!important}
+body:has(.wrap) .panel::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#ff526a,#ffb1bd,#9d6cff);opacity:.9}
+body:has(.wrap) .panel h2{display:flex;align-items:center;gap:9px;margin:0 0 16px!important;font-size:22px!important;line-height:1.25!important;color:#fff}
+body:has(.wrap) .panel h3{margin:22px 0 9px!important;padding-top:14px;border-top:1px solid rgba(255,255,255,.09);font-size:16px!important;color:#ffdce4}
+body:has(.wrap) .panel p.muted{color:#cdb8c9!important;line-height:1.5}
+body:has(.wrap) input,body:has(.wrap) select,body:has(.wrap) textarea{width:100%;min-height:44px;margin:6px 0 9px!important;padding:11px 13px!important;border-radius:11px!important;background:#160c19!important;border:1px solid #68435f!important;color:#fff!important;box-shadow:inset 0 1px 3px rgba(0,0,0,.25)!important}
+body:has(.wrap) textarea{min-height:88px;resize:vertical}
+body:has(.wrap) input::placeholder,body:has(.wrap) textarea::placeholder{color:#9c8396}
+body:has(.wrap) input[type=file]{padding:9px!important;background:rgba(12,6,14,.55)!important}
+body:has(.wrap) label{display:block;margin:8px 0 3px;color:#f0dce9;font-size:13px;font-weight:900}
+body:has(.wrap) button{min-height:42px!important;margin:5px 5px 5px 0!important;padding:10px 16px!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:11px!important;background:linear-gradient(180deg,#f5eaf1,#d9c5d4)!important;color:#2b1427!important;font:900 13px Nunito,sans-serif!important;box-shadow:0 4px 0 rgba(0,0,0,.22)!important;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+body:has(.wrap) button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 6px 0 rgba(0,0,0,.22)!important}
+body:has(.wrap) button:active:not(:disabled){transform:translateY(1px);box-shadow:0 2px 0 rgba(0,0,0,.22)!important}
+body:has(.wrap) button:disabled{opacity:.45;cursor:not-allowed}
+body:has(.wrap) button.green,body:has(.wrap) .green{background:linear-gradient(180deg,#8af0ad,#39c875)!important;color:#082c19!important}
+body:has(.wrap) button.red,body:has(.wrap) .red{background:linear-gradient(180deg,#ff929b,#e9445a)!important;color:#fff!important}
+body:has(.wrap) button.gold,body:has(.wrap) .gold{background:linear-gradient(135deg,#fff2a9,#ffc32c 60%,#e39800)!important;color:#3a2600!important}
+body:has(.wrap) .user{display:flex;align-items:center;gap:10px;padding:11px 13px!important;margin:6px 0!important;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important;transition:background .15s,border-color .15s}
+body:has(.wrap) .user:hover{background:rgba(255,255,255,.09)}
+body:has(.wrap) .user.active{background:rgba(255,76,111,.17)!important;border-color:rgba(255,111,143,.4)!important}
+body:has(.wrap) .status{padding:13px 15px!important;background:rgba(10,5,12,.55)!important;border:1px solid rgba(255,255,255,.1);border-radius:12px!important;color:#f7eaf2}
+body:has(.wrap) #users{max-height:460px;overflow:auto;padding-right:3px}
+body:has(.wrap) #badgeOrderList,body:has(.wrap) #badgeArtList,body:has(.wrap) #blookList,body:has(.wrap) #creditPeople{display:grid;gap:7px}
+body:has(.wrap) #blookPreview img,body:has(.wrap) #accountPfpPreview img,body:has(.wrap) #newBadgeArtPreview img{max-width:100%;max-height:110px;object-fit:contain;border-radius:12px}
+body:has(.wrap) .admin-back{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;padding:9px 13px;border-radius:11px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:#fff;text-decoration:none;font-weight:900}
+body:has(.wrap) .admin-back:hover{background:rgba(255,255,255,.17)}
+@keyframes adminEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){body:has(.wrap) .grid{grid-template-columns:1fr!important}}
+@media(max-width:560px){body:has(.wrap) .wrap{padding:14px!important}body:has(.wrap) .panel{padding:16px!important}body:has(.wrap) .wrap>h1{font-size:32px!important}}
+@media(prefers-reduced-motion:reduce){#app{animation:none}}
