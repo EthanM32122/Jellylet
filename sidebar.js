@@ -76,8 +76,12 @@
 
     // Verify admin status from the authenticated server session as well as the
     // local username, so the Admin link appears even if the cached username is stale.
+    // The server only recognizes the configured owner and Oceanlet as admins.
+    // Their local username already adds the Admin link above, so don't make an
+    // extra synchronous-account lookup on every page navigation. Keep a fallback
+    // only for older sessions that have a token but no cached username.
     var token = localStorage.getItem('jellyletOwnerToken');
-    if (token) {
+    if (token && !user) {
       fetch('/api/me', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
         .then(function (response) { return response.ok ? response.json() : null; })
         .then(function (account) {
@@ -85,6 +89,25 @@
         })
         .catch(function () {});
     }
+
+    // Warm the destination page while the player points at a sidebar item.
+    // This keeps navigation instant without downloading every page up front.
+    var warmed = Object.create(null);
+    function warmPage(url) {
+      if (!url || warmed[url] || /^(https?:)?\\/\\//i.test(url) || url.charAt(0) === '#') return;
+      warmed[url] = true;
+      var hint = document.createElement('link');
+      hint.rel = 'prefetch';
+      hint.as = 'document';
+      hint.href = url;
+      document.head.appendChild(hint);
+    }
+    nav.querySelectorAll('a[href]').forEach(function (link) {
+      if (link.classList.contains('logout')) return;
+      link.addEventListener('pointerenter', function () { warmPage(link.getAttribute('href')); }, { once: true, passive: true });
+      link.addEventListener('focus', function () { warmPage(link.getAttribute('href')); }, { once: true, passive: true });
+      link.addEventListener('touchstart', function () { warmPage(link.getAttribute('href')); }, { once: true, passive: true });
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
