@@ -8,6 +8,7 @@
     ['market.html',      'Market',      'fa-store'],
     ['collection.html',  'Blooks',      'fa-briefcase'],
     ['bazaar.html',      'Bazaar',      'fa-hammer'],
+    ['wheel.html',       'Wheel',       'fa-dharmachakra'],
     ['credits.html',     'Credits',     'fa-heart']
   ];
   var SWORDS = '<svg viewBox="0 0 512 512"><path d="M96 32l176 176-24 24-44-44-84 84 36 36-24 24-36-36-44 44-28-28 44-44-36-36 24-24 36 36 84-84-44-44zM416 32l-96 96 32 32-60 60 24 24 60-60 32 32 96-96V32zM176 304l32 32-96 96-32-32z"/></svg>';
@@ -48,6 +49,10 @@
     var user = (localStorage.getItem('currentUser') || '').trim().toLowerCase();
     if (user === 'ethan32' || user === 'oceanlet') addAdminLink(nav, here);
 
+    // Keep the navigation scrollable when it grows, while the logout action remains last.
+    nav.style.minHeight = '0';
+    nav.style.flex = '1 1 auto';
+
     var out = document.createElement('a');
     out.href = 'login.html';
     out.className = 'logout';
@@ -58,8 +63,11 @@
         localStorage.removeItem('currentUser');
         localStorage.removeItem('jellyletOwnerToken');
       } catch (e) {}
-      if (token) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, keepalive: true }).catch(function () {});
-      location.href = 'login.html';
+      // Fire the server-side logout before leaving; keepalive lets it finish during navigation.
+      if (token) {
+        try { fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, keepalive: true }); } catch (e) {}
+      }
+      location.replace('login.html');
     };
     var oi = document.createElement('span'); oi.className = 'ico';
     oi.innerHTML = '<i class="fas fa-sign-out-alt"></i>';
