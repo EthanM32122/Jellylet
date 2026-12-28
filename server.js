@@ -1030,21 +1030,22 @@ app.post('/api/message/send', rateLimit('chat messages', 8, 5000), (req, res) =>
   chatCache.push({ id: item.id, name: item.username, text: item.message, ts: item.ts });
   if (chatCache.length > CHAT_HISTORY_LIMIT) chatCache = chatCache.slice(-CHAT_HISTORY_LIMIT);
 
-  // Persist asynchronously instead of blocking all other players while the
-  // chat JSON file is rewritten. Only acknowledge a send after it is saved.
-  writeChat(chatCache).then(() => {
-    const event = JSON.stringify({ type: 'message', message: item });
-    for (const client of chatSockets.clients) {
-      if (client.readyState === WebSocket.OPEN && client.isAuthenticated) {
-        if (client.bufferedAmount < 1024 * 1024) client.send(event);
-      }
+  // Deliver first: chat should not wait for Railway volume I/O before
+  // other players see the message or the sender gets an acknowledgement.
+  const event = JSON.stringify({ type: 'message', message: item });
+  for (const client of chatSockets.clients) {
+    if (client.readyState === WebSocket.OPEN && client.isAuthenticated &&
+        client.bufferedAmount < 1024 * 1024) {
+      try { client.send(event); }
+      catch (error) { console.error('Could not broadcast chat message:', error.message); }
     }
-    if (!res.headersSent) res.status(201).json(item);
-  }).catch(error => {
-    console.error('Could not save chat message:', error.message);
-    // Keep the message in memory and tell the sender persistence failed so they
-    // can retry after the server storage issue is resolved.
-    if (!res.headersSent) res.status(503).json({ message: 'Chat is temporarily busy saving messages. Please try again.' });
+  }
+
+  // Acknowledge immediately, then persist in the background. writeChat keeps
+  // writes serialized and atomically replaces the history file.
+  res.status(201).json(item);
+  writeChat(chatCache).catch(error => {
+    console.error('Could not persist chat message:', error.message);
   });
 });
 
