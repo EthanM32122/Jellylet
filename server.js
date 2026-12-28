@@ -969,6 +969,16 @@ app.post('/api/profile/balance', (req, res) => {
   res.json({ tokens: Math.max(0, Number(account.tokens) || 0), tokensUpdatedAt: Number(account.tokensUpdatedAt) || 0 });
 });
 
+app.post('/api/logout', (req, res) => {
+  const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (token && sessions.has(token)) {
+    sessions.delete(token);
+    writeSessions();
+  }
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true });
+});
+
 app.get('/api/me', (req, res) => {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const username = getSessionUsername(token);
