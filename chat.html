@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#d71932">
+  <title>Chat | Jellylet</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="polish.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <script src="sidebar.js" defer></script>
+  <style>
+    .chat-layout{display:flex;min-height:100vh}
+    .chat-main{flex:1;min-width:0;padding:clamp(16px,3vw,38px);display:flex;flex-direction:column}
+    .chat-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 auto 18px;width:min(100%,1050px)}
+    .chat-heading h1{font-size:clamp(27px,4vw,38px);margin:0}
+    .chat-state{font:800 12px Nunito,sans-serif;color:#fff;background:rgba(0,0,0,.28);padding:8px 12px;border:1px solid rgba(255,255,255,.15);border-radius:99px}
+    .chat-card{width:min(100%,1050px);margin:0 auto;flex:1;min-height:460px;max-height:calc(100vh - 125px);display:flex;flex-direction:column;overflow:hidden;background:rgba(28,10,17,.88);border:1px solid rgba(255,255,255,.17);border-radius:22px;box-shadow:0 18px 45px rgba(0,0,0,.24)}
+    .chat-toolbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.1);font:900 13px Nunito,sans-serif;color:rgba(255,255,255,.78)}
+    .chat-feed{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px;display:flex;flex-direction:column;gap:12px;scrollbar-gutter:stable}
+    .chat-empty{margin:auto;text-align:center;color:rgba(255,255,255,.6);font:800 14px Nunito,sans-serif;padding:28px}
+    .chat-message{display:flex;align-items:flex-start;gap:10px;max-width:100%;animation:chatIn .12s ease-out}
+    @keyframes chatIn{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
+    .chat-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:12px;object-fit:cover;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.14)}
+    .chat-message-body{min-width:0;flex:1;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.07);border-radius:4px 15px 15px 15px;padding:9px 12px}
+    .chat-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:4px;font:900 12px Nunito,sans-serif}
+    .chat-name{color:#fff}
+    .chat-time{font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.42)}
+    .chat-badges{display:inline-flex;align-items:center;gap:3px}
+    .chat-badge{width:20px;height:20px;object-fit:contain;vertical-align:middle}
+    .chat-text{font:700 14px/1.45 Nunito,sans-serif;color:rgba(255,255,255,.93);overflow-wrap:anywhere;white-space:pre-wrap}
+    .chat-message.mine .chat-message-body{background:rgba(255,64,79,.15);border-color:rgba(255,110,120,.16)}
+    .chat-compose{display:flex;gap:10px;padding:14px;border-top:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.13)}
+    .chat-compose input{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:13px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.17);color:white;font:700 14px Nunito,sans-serif}
+    .chat-compose button{height:46px;min-width:52px;padding:0 17px;border:0;border-radius:13px;background:#f04451;color:white;font-size:16px;cursor:pointer}
+    .chat-compose button:disabled{opacity:.5;cursor:not-allowed}
+    .chat-note{padding:0 16px 12px;color:rgba(255,255,255,.42);font:700 10px Nunito,sans-serif;text-align:center}
+    @media(max-width:760px){.chat-main{padding:14px 10px}.chat-card{min-height:calc(100vh - 175px);max-height:none}.chat-heading{padding:0 4px}.chat-feed{padding:12px}.chat-compose{padding:10px}.chat-avatar{width:33px;height:33px;flex-basis:33px}}
+    @media(prefers-reduced-motion:reduce){.chat-message{animation:none}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="christmas-lights" aria-hidden="true"></div>
+    <div class="shell chat-layout">
+      <aside class="sidebar">
+        <div class="title">Jellylet</div>
+        <nav class="sidebar-nav" aria-label="Main navigation"></nav>
+      </aside>
+      <main class="main chat-main">
+        <header class="chat-heading">
+          <h1>Chat</h1>
+          <span class="chat-state" id="connectionState">Connecting…</span>
+        </header>
+        <section class="chat-card" aria-label="Jellylet public chat">
+          <div class="chat-toolbar"><span><i class="fas fa-comments"></i> Community chat</span><span id="onlineCount"> </span></div>
+          <div class="chat-feed" id="chatFeed" aria-live="polite">
+            <div class="chat-empty" id="chatEmpty">Loading messages…</div>
+          </div>
+          <form class="chat-compose" id="chatForm">
+            <input id="chatInput" maxlength="200" autocomplete="off" placeholder="Write a message…" aria-label="Write a message" required>
+            <button id="sendButton" type="submit" aria-label="Send message"><i class="fas fa-paper-plane"></i></button>
+          </form>
+          <div class="chat-note">Be kind. Messages are limited to 200 characters.</div>
+        </section>
+      </main>
+    </div>
+  </div>
+<script>
+(function(){
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const feed = $('chatFeed'), input = $('chatInput'), form = $('chatForm');
+  const state = $('connectionState'), online = $('onlineCount'), sendButton = $('sendButton');
+  const token = localStorage.getItem('jellyletOwnerToken') || '';
+  const username = (localStorage.getItem('currentUser') || '').trim();
+  const messages = new Map();
+  const pending = new Map();
+  const CACHE_KEY = 'jellylet_chat_cache_v2';
+  let socket = null, reconnectTimer = 0, historyTimer = 0, onlineTimer = 0, presenceTimer = 0;
+  let reconnectDelay = 700, destroyed = false;
+
+  if (!token) { location.replace('login.html'); return; }
+
+  function setState(value){ state.textContent = value; }
+  function esc(value){ return String(value == null ? '' : value); }
+  function pick(obj, keys){ for(const key of keys) if(obj && obj[key] != null && obj[key] !== '') return obj[key]; return ''; }
+  function normalize(raw){
+    const m = raw && typeof raw === 'object' ? raw : {};
+    return {
+      id: String(pick(m,['id','_id']) || ('msg-'+Math.random().toString(36).slice(2))),
+      username: String(pick(m,['username','name','user']) || 'Player'),
+      message: String(pick(m,['message','text','content']) || ''),
+      ts: Number(pick(m,['ts','timestamp','createdAt'])) || Date.now(),
+      avatar: String(pick(m,['avatar','pfp','profilePicture','profilePic','image']) || ''),
+      badges: pick(m,['badges','badgeImages','unlockedBadges']) || []
+    };
+  }
+  function saveCache(){
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify([...messages.values()].slice(-100))); } catch(e){}
+  }
+  function loadCache(){
+    try {
+      const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
+      if(Array.isArray(saved)) saved.slice(-100).forEach(item => { const m=normalize(item); messages.set(m.id,m); });
+      render();
+    } catch(e){}
+  }
+  function add(raw){
+    const m=normalize(raw);
+    if(!m.message) return;
+    messages.set(m.id,m);
+    if(messages.size>100){
+      const sorted=[...messages.values()].sort((a,b)=>a.ts-b.ts);
+      while(sorted.length>100){ const old=sorted.shift(); messages.delete(old.id); }
+    }
+    if(username && m.username.toLowerCase()===username.toLowerCase()){
+      for(const [id,p] of pending){ if(p.message===m.message){ pending.delete(id); break; } }
+    }
+    saveCache(); render();
+  }
+  function badgeList(value){
+    if(!Array.isArray(value)) return [];
+    return value.map(b=>{
+      if(typeof b==='string') return b;
+      if(b && typeof b==='object') return pick(b,['image','url','src','art','imageUrl']);
+      return '';
+    }).filter(Boolean).slice(0,8);
+  }
+  function makeMessage(m){
+    const row=document.createElement('article'); row.className='chat-message'; row.dataset.id=m.id;
+    if(username && m.username.toLowerCase()===username.toLowerCase()) row.classList.add('mine');
+    const avatar=document.createElement('img'); avatar.className='chat-avatar'; avatar.alt=''; avatar.loading='lazy';
+    avatar.src=m.avatar || 'https://ui-avatars.com/api/?name='+encodeURIComponent(m.username)+'&background=6b2635&color=fff&bold=true';
+    avatar.onerror=function(){this.onerror=null;this.src='https://ui-avatars.com/api/?name=J&background=6b2635&color=fff';};
+    const body=document.createElement('div'); body.className='chat-message-body';
+    const meta=document.createElement('div'); meta.className='chat-meta';
+    const name=document.createElement('span'); name.className='chat-name'; name.textContent=m.username;
+    meta.appendChild(name);
+    const badges=document.createElement('span'); badges.className='chat-badges';
+    badgeList(m.badges).forEach(src=>{const img=document.createElement('img');img.className='chat-badge';img.alt='';img.loading='lazy';img.src=src;img.onerror=function(){this.remove();};badges.appendChild(img);});
+    meta.appendChild(badges);
+    const time=document.createElement('time');time.className='chat-time';
+    const date=new Date(m.ts);time.textContent=Number.isNaN(date.getTime())?'':date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    meta.appendChild(time);
+    const text=document.createElement('div');text.className='chat-text';text.textContent=m.message;
+    body.append(meta,text);row.append(avatar,body);return row;
+  }
+  function render(){
+    const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<100;
+    const old=new Map([...feed.querySelectorAll('.chat-message')].map(node=>[node.dataset.id,node]));
+    const list=[...messages.values()].sort((a,b)=>a.ts-b.ts).slice(-100);
+    const fragment=document.createDocumentFragment();
+    list.forEach(m=>fragment.appendChild(old.get(m.id)||makeMessage(m)));
+    pending.forEach((p,id)=>{const row=makeMessage({...p,id,username:username||'You',ts:Date.now()});row.classList.add('mine');row.style.opacity='.65';fragment.appendChild(row);});
+    if(!list.length && !pending.size){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='No messages yet. Say hello!';fragment.appendChild(empty);}
+    feed.replaceChildren(fragment);
+    if(bottom) feed.scrollTop=feed.scrollHeight;
+  }
+  async function request(url, options){
+    const headers=Object.assign({'Authorization':'Bearer '+token},options&&options.headers||{});
+    const response=await fetch(url,Object.assign({cache:'no-store'},options||{},{headers}));
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.message||'Request failed ('+response.status+')');
+    return data;
+  }
+  async function loadHistory(){
+    try{
+      const list=await request('/api/chat');
+      if(Array.isArray(list)){list.forEach(add);setState(socket&&socket.readyState===1?'Live':'Connected');}
+    }catch(error){if(error.message.toLowerCase().includes('sign in')||error.message.toLowerCase().includes('session')){setState('Session expired');}else setState('Offline');}
+  }
+  function connect(){
+    if(destroyed) return;
+    const scheme=location.protocol==='https:'?'wss:':'ws:';
+    try{socket=new WebSocket(scheme+'//'+location.host+'/ws/chat');}
+    catch(e){scheduleReconnect();return;}
+    socket.addEventListener('open',()=>{
+      reconnectDelay=700;setState('Connecting…');
+      socket.send(JSON.stringify({type:'auth',token}));
+    });
+    socket.addEventListener('message',event=>{
+      let packet;try{packet=JSON.parse(event.data);}catch(e){return;}
+      if(packet.type==='history' && Array.isArray(packet.messages)){
+        packet.messages.forEach(add);clearTimeout(historyTimer);setState('Live');
+      }else if(packet.type==='message' && packet.message){add(packet.message);setState('Live');}
+    });
+    socket.addEventListener('close',()=>{
+      if(!destroyed){setState('Reconnecting…');scheduleReconnect();}
+    });
+    socket.addEventListener('error',()=>{setState('Reconnecting…');});
+    historyTimer=setTimeout(()=>{if(!messages.size)loadHistory();},1100);
+  }
+  function scheduleReconnect(){
+    clearTimeout(reconnectTimer);
+    reconnectTimer=setTimeout(connect,reconnectDelay);
+    reconnectDelay=Math.min(reconnectDelay*1.7,7000);
+  }
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const message=input.value.trim();
+    if(!message||message.length>200) return;
+    input.value='';
+    const id='pending-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    pending.set(id,{id,message,username:username||'You',ts:Date.now()});
+    render();input.focus();
+    try{
+      const result=await request('/api/message/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
+      pending.delete(id);
+      if(result && result.id) add(result); else render();
+    }catch(error){
+      pending.delete(id);render();input.value=message;input.focus();
+      setState(error.message||'Could not send');
+    }
+  });
+  async function updatePresence(){try{await request('/api/presence',{method:'POST'});}catch(e){}}
+  async function updateOnline(){try{const data=await request('/api/online-count');online.textContent=Number(data.count||0)+' online';}catch(e){online.textContent='';}}
+  loadCache();
+  loadHistory();
+  connect();
+  updatePresence();updateOnline();
+  presenceTimer=setInterval(updatePresence,30000);
+  onlineTimer=setInterval(updateOnline,30000);
+  window.addEventListener('pagehide',()=>{
+    destroyed=true;clearTimeout(reconnectTimer);clearTimeout(historyTimer);clearInterval(presenceTimer);clearInterval(onlineTimer);
+    if(socket && socket.readyState<2) socket.close();
+  },{once:true});
+})();
+</script>
+</body>
+</html>
