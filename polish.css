@@ -1,102 +1,124 @@
-/* Jellylet — modern shared UI layer. Original page backgrounds and game logic are preserved. */
+/* Jellylet UI system — Blacket-inspired game layout, with Jellylet's original background intact.
+   Do not set html/body backgrounds or hide html pseudo-elements here: style.css owns the checkerboard and snow. */
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Titan+One&display=swap');
 :root{
- --jl-red:#f04455;--jl-red-deep:#c91f3b;--jl-green:#35d477;--jl-green-deep:#159b58;
- --jl-gold:#ffd45b;--jl-ink:#fff;--jl-muted:rgba(255,255,255,.72);
- --jl-glass:rgba(24,12,22,.78);--jl-glass-strong:rgba(31,13,25,.94);
- --jl-line:rgba(255,255,255,.15);--jl-shadow:0 16px 42px rgba(0,0,0,.25);
- --jl-radius:20px;
+ --jl-red:#f04455;--jl-red-dark:#c92740;--jl-green:#31cf76;--jl-green-dark:#159b58;
+ --jl-surface:rgba(24,20,25,.91);--jl-surface-2:rgba(34,28,35,.94);
+ --jl-line:rgba(255,255,255,.13);--jl-muted:rgba(255,255,255,.72);
+ --jl-shadow:0 12px 34px rgba(0,0,0,.24);--jl-radius:16px;
 }
 html{scroll-behavior:smooth}
-body{font-family:Nunito,system-ui,sans-serif!important;color:var(--jl-ink);line-height:1.55}
+body{font-family:Nunito,system-ui,sans-serif!important;line-height:1.5}
 h1,h2,h3,.title,.hero h1,.topbar h1{font-family:"Titan One",Nunito,sans-serif!important;font-weight:400!important;letter-spacing:.15px}
-button,.btn,input,select,textarea{font-family:Nunito,system-ui,sans-serif}
-button,.btn,.btn-login,.btn-register{border-radius:13px!important;font-weight:900!important;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important}
-button:hover,.btn:hover,.btn-login:hover,.btn-register:hover{transform:translateY(-2px);filter:brightness(1.07)}
-button:active,.btn:active{transform:translateY(1px) scale(.985)}
+button,input,select,textarea{font-family:Nunito,system-ui,sans-serif}
+button,.btn,.btn-login,.btn-register{border-radius:11px!important;font-weight:900!important;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease!important}
+button:hover:not(:disabled),.btn:hover,.btn-login:hover,.btn-register:hover{transform:translateY(-2px);filter:brightness(1.07)}
+button:active:not(:disabled),.btn:active{transform:translateY(1px) scale(.985)}
+button:disabled{cursor:not-allowed;filter:saturate(.55);opacity:.7}
 :focus-visible{outline:3px solid rgba(255,255,255,.9)!important;outline-offset:3px!important}
-/* Sidebar */
+/* Blacket-like compact navigation rail. Jellylet colors remain in the active state. */
+.shell{display:flex;min-height:100vh;position:relative;z-index:1}
 .sidebar{
  position:sticky!important;top:0!important;align-self:flex-start!important;z-index:30;
- width:218px!important;min-width:218px!important;height:100vh!important;min-height:100vh!important;max-height:100vh!important;
- display:flex!important;flex-direction:column!important;overflow-y:auto!important;
- padding:17px 12px!important;background:linear-gradient(155deg,#f04455 0%,#d92340 52%,#a91531 100%)!important;
- border-right:1px solid rgba(255,255,255,.2)!important;box-shadow:12px 0 34px rgba(45,0,14,.2)!important;
- transition:width .25s ease,box-shadow .25s ease!important
+ display:flex!important;flex:0 0 218px!important;flex-direction:column!important;
+ width:218px!important;min-width:218px!important;height:100vh!important;min-height:100vh!important;
+ padding:14px 11px!important;overflow-x:hidden!important;overflow-y:auto!important;
+ background:linear-gradient(180deg,rgba(24,22,27,.98),rgba(15,14,18,.97))!important;
+ border-right:1px solid rgba(255,255,255,.1)!important;
+ box-shadow:8px 0 28px rgba(0,0,0,.2)!important;
+ transition:flex-basis .22s ease,width .22s ease!important
 }
-.sidebar:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.22),transparent 45%),linear-gradient(140deg,transparent 60%,rgba(80,0,20,.13))}
-.sidebar .title{position:relative;display:flex!important;align-items:center;justify-content:center;min-height:58px;margin:0 0 17px!important;padding:10px!important;font-size:30px!important;letter-spacing:.2px!important;background:rgba(255,255,255,.13)!important;border:1px solid rgba(255,255,255,.2);border-radius:17px!important;box-shadow:0 6px 0 rgba(93,0,17,.13),inset 0 1px rgba(255,255,255,.16)}
-.sidebar-nav{position:relative;display:flex!important;flex-direction:column!important;gap:6px!important;flex:1 1 auto!important;min-height:0!important}
-.sidebar-nav a{position:relative;display:flex!important;align-items:center!important;gap:11px!important;min-height:44px!important;padding:10px 12px!important;margin:0!important;border:1px solid transparent!important;border-radius:13px!important;color:#fff!important;font:900 14px/1.2 Nunito,sans-serif!important;letter-spacing:.1px;background:transparent!important;overflow:hidden;transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease!important}
-.sidebar-nav a:after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);transition:transform .45s ease;pointer-events:none}
-.sidebar-nav a:hover:after{transform:translateX(120%)}
-.sidebar-nav a .ico{display:inline-flex!important;align-items:center;justify-content:center;width:23px;min-width:23px;font-size:16px!important}
-.sidebar-nav a:hover{background:rgba(255,255,255,.14)!important;border-color:rgba(255,255,255,.13)!important;transform:translateX(3px)!important}
-.sidebar-nav a.active{background:rgba(255,255,255,.22)!important;border-color:rgba(255,255,255,.25)!important;box-shadow:inset 3px 0 #fff,0 5px 14px rgba(83,0,20,.12)!important}
-.sidebar-nav a.logout{margin-top:auto!important;background:rgba(0,0,0,.13)!important;border-color:rgba(255,255,255,.09)!important}
-.main{flex:1;min-width:0;padding:clamp(18px,3vw,42px)!important}
-.main h1,.main h2{letter-spacing:.2px}
-/* Surfaces and controls */
-.panel,.card,.stat-card,.hero,.auth-card,.chat-box,.chat-panel,.market-card,.blook-card,.pack-card,.profile-card,.settings-card{
+.sidebar .title{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ min-height:54px!important;margin:0 0 15px!important;padding:8px!important;
+ border-radius:13px!important;border:1px solid rgba(255,255,255,.1)!important;
+ background:linear-gradient(135deg,rgba(240,68,85,.2),rgba(49,207,118,.12))!important;
+ color:#fff!important;font:400 25px/1.2 "Titan One",Nunito,sans-serif!important;
+ letter-spacing:.1px!important;text-shadow:0 2px 0 rgba(0,0,0,.25)!important
+}
+.sidebar-nav{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:5px!important;min-height:0!important}
+.sidebar-nav a{
+ position:relative!important;display:flex!important;align-items:center!important;gap:12px!important;
+ min-height:43px!important;padding:8px 11px!important;margin:0!important;
+ border:1px solid transparent!important;border-radius:11px!important;
+ color:rgba(255,255,255,.78)!important;background:transparent!important;
+ font:900 13.5px/1.2 Nunito,sans-serif!important;text-decoration:none!important;
+ white-space:nowrap!important;overflow:hidden!important;
+ transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease!important
+}
+.sidebar-nav a .ico{
+ display:inline-flex!important;flex:0 0 22px!important;width:22px!important;height:22px!important;
+ align-items:center!important;justify-content:center!important;color:rgba(255,255,255,.78)!important;
+ font-size:15px!important
+}
+.sidebar-nav a .ico svg{width:19px;height:19px;fill:currentColor}
+.sidebar-nav a:hover{color:#fff!important;background:rgba(255,255,255,.085)!important;border-color:rgba(255,255,255,.08)!important;transform:translateX(2px)!important}
+.sidebar-nav a.active{
+ color:#fff!important;background:linear-gradient(100deg,rgba(240,68,85,.24),rgba(49,207,118,.13))!important;
+ border-color:rgba(255,255,255,.13)!important;box-shadow:inset 3px 0 var(--jl-green),0 4px 14px rgba(0,0,0,.14)!important
+}
+.sidebar-nav a.active .ico{color:#7ff0a7!important}
+.sidebar-nav a.logout{margin-top:auto!important;border-top:1px solid rgba(255,255,255,.1)!important;padding-top:12px!important}
+.socials{display:flex;justify-content:center;gap:10px;padding:12px 0 4px}
+.socials img{width:25px;height:25px;object-fit:contain;transition:transform .18s ease}
+.socials a:hover img{transform:translateY(-3px) scale(1.08)}
+.main{flex:1 1 auto!important;min-width:0!important;padding:clamp(20px,3vw,38px)!important}
+.main>h1,.main .top h1,.main .market-top h1,.main .topline h1,.main .head h1,.main .lb-title{font-size:clamp(1.8rem,3vw,2.45rem)!important;line-height:1.2!important;text-shadow:0 2px 0 rgba(0,0,0,.22)}
+/* Consistent game surfaces */
+.panel,.card,.stat-card,.hero,.auth-card,.chat-card,.chat-box,.chat-panel,.market-card,.blook-card,.pack-card,.profile-card,.settings-card,.section,.group,.ticket,.mini{
  border:1px solid var(--jl-line)!important;border-radius:var(--jl-radius)!important;
- box-shadow:var(--jl-shadow),inset 0 1px 0 rgba(255,255,255,.07)!important
+ box-shadow:var(--jl-shadow),inset 0 1px 0 rgba(255,255,255,.045)!important
 }
-.panel,.card,.stat-card,.chat-box,.chat-panel,.market-card,.blook-card,.pack-card,.profile-card,.settings-card{
- background:var(--jl-glass)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
+.panel,.stat-card,.chat-card,.chat-box,.chat-panel,.market-card,.blook-card,.pack-card,.profile-card,.settings-card,.section,.group,.mini{
+ background:var(--jl-surface)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
 }
-button,.btn{font-weight:900!important}
-button:not(.gold):not(.red):not(.green),.btn{box-shadow:0 4px 0 rgba(0,0,0,.18)!important}
-button.green,.green{background:linear-gradient(135deg,#75f0a0,#2bc56a)!important;color:#092b17!important}
-button.red,.red{background:linear-gradient(135deg,#ff818b,#e9364c)!important;color:#fff!important}
+.panel-head,.chat-toolbar{background:rgba(0,0,0,.18)!important;border-bottom:1px solid var(--jl-line)!important}
+.tile,.lb-row,.b-tile{
+ border:1px solid rgba(255,255,255,.1)!important;border-radius:13px!important;
+ background:rgba(255,255,255,.055)!important;
+ transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease!important
+}
+.tile:hover,.lb-row:hover,.b-tile:hover{transform:translateY(-3px)!important;border-color:rgba(255,255,255,.24)!important;background:rgba(255,255,255,.09)!important;box-shadow:0 10px 24px rgba(0,0,0,.2)!important}
+.stat{border:1px solid var(--jl-line)!important;border-radius:14px!important;background:var(--jl-surface)!important;box-shadow:0 8px 22px rgba(0,0,0,.16)!important;transition:transform .18s ease,border-color .18s ease!important}
+.stat:hover{transform:translateY(-2px)!important;border-color:rgba(255,255,255,.25)!important}
+.stat .label{font-family:Nunito,system-ui,sans-serif!important;font-weight:900!important;letter-spacing:.3px}
+.stat .value{font-family:Nunito,system-ui,sans-serif!important;font-weight:1000!important}
+.banner{border-radius:18px!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:var(--jl-shadow)!important}
+.pfp{transition:transform .2s ease,box-shadow .2s ease!important}
+.pfp:hover{transform:scale(1.035)!important}
+.market-top,.top,.topline,.head,.panel-head{gap:14px}
+.tokens,.pill{border:1px solid rgba(255,255,255,.15)!important;border-radius:11px!important;background:rgba(0,0,0,.3)!important;box-shadow:0 5px 15px rgba(0,0,0,.12)!important}
+.modal{border:1px solid rgba(255,255,255,.18)!important;border-radius:18px!important;background:linear-gradient(145deg,#2a202b,#17141a)!important;box-shadow:0 24px 70px rgba(0,0,0,.45)!important}
+.overlay{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}
+input,select,textarea{border:1px solid rgba(255,255,255,.18)!important;border-radius:10px!important;background:rgba(10,8,12,.55)!important;color:#fff!important;min-height:40px}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.48)!important}
+input:focus,select:focus,textarea:focus{outline:none!important;border-color:rgba(49,207,118,.75)!important;box-shadow:0 0 0 3px rgba(49,207,118,.14)!important}
+button.green,.green{background:linear-gradient(135deg,#69e99b,#24b963)!important;color:#092b17!important}
+button.red,.red{background:linear-gradient(135deg,#ff7b88,#e9364c)!important;color:#fff!important}
 button.gold,.gold{background:linear-gradient(135deg,#fff0a6,#ffc438 58%,#e49b13)!important;color:#392300!important}
-input,select,textarea{border:1px solid rgba(255,255,255,.2)!important;border-radius:12px!important;background:rgba(12,7,14,.58)!important;color:#fff!important;min-height:42px}
-input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)!important}
-input:focus,select:focus,textarea:focus{outline:none!important;border-color:rgba(255,255,255,.7)!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)!important}
 a{text-underline-offset:3px}
-table{border-collapse:separate!important;border-spacing:0 7px!important}
-td,th{padding:11px 13px}
-::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+table{border-collapse:separate!important;border-spacing:0 6px!important}
+td,th{padding:10px 12px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 ::-webkit-scrollbar-track{background:rgba(0,0,0,.1)}
-/* Admin retains its existing structure and every control. */
+/* Admin's existing tools retain their IDs, controls and event handlers. */
 body:has(.wrap) .wrap{max-width:1320px!important;padding:clamp(14px,2.5vw,30px)!important}
-body:has(.wrap) .panel{background:linear-gradient(145deg,rgba(54,22,35,.94),rgba(29,13,24,.94))!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:18px!important;box-shadow:0 14px 34px rgba(0,0,0,.22)!important}
-body:has(.wrap) .grid{gap:18px!important}
-body:has(.wrap) input,body:has(.wrap) select,body:has(.wrap) textarea{background:#170d18!important;color:#fff!important;border:1px solid #80566e!important}
-body:has(.wrap) button{min-height:39px!important;padding:10px 16px!important}
+body:has(.wrap) .grid{gap:16px!important}
+body:has(.wrap) .panel{background:var(--jl-surface-2)!important;border:1px solid var(--jl-line)!important;border-radius:15px!important;box-shadow:var(--jl-shadow)!important}
+body:has(.wrap) input,body:has(.wrap) select,body:has(.wrap) textarea{background:rgba(8,7,10,.65)!important;color:#fff!important}
+body:has(.wrap) button{min-height:39px!important;padding:9px 15px!important}
 @media(max-width:760px){
  .shell{display:block!important}
- .sidebar{position:relative!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;padding:9px!important;border-right:0!important;border-bottom:1px solid rgba(255,255,255,.2)!important}
- .sidebar .title{min-height:40px!important;margin:0 0 7px!important;font-size:24px!important}
- .sidebar-nav{display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:5px!important}
- .sidebar-nav a{flex:0 0 auto!important;min-height:40px!important;padding:8px 10px!important;font-size:12px!important}
+ .sidebar{position:relative!important;top:auto!important;flex:none!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;padding:8px!important;border-right:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+ .sidebar .title{min-height:39px!important;margin:0 0 6px!important;font-size:22px!important}
+ .sidebar-nav{display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;gap:4px!important;padding-bottom:3px}
+ .sidebar-nav a{flex:0 0 auto!important;min-height:39px!important;padding:7px 9px!important;font-size:11.5px!important}
+ .sidebar-nav a .ico{flex-basis:18px!important;width:18px!important}
  .sidebar-nav a.logout{margin:0!important}
+ .socials{display:none!important}
  .main{padding:18px 12px!important}
  body:has(.wrap) .wrap{padding:14px!important}
  body:has(.wrap) .grid{grid-template-columns:1fr!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
-
-/* Page-specific polish shared by Market, Blooks, Stats, Wheel, Credits and Leaderboard. */
-.tile,.lb-row,.section,.group,.ticket,.mini,.b-tile{
- border:1px solid rgba(255,255,255,.16)!important;border-radius:16px!important;
- background:linear-gradient(145deg,rgba(42,18,32,.86),rgba(20,11,22,.88))!important;
- box-shadow:0 9px 24px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.05)!important;
- transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important
-}
-.tile:hover,.lb-row:hover,.mini:hover,.b-tile:hover{
- transform:translateY(-4px)!important;border-color:rgba(255,255,255,.3)!important;
- box-shadow:0 15px 30px rgba(0,0,0,.23),0 0 0 1px rgba(255,255,255,.04)!important
-}
-.modal{border:1px solid rgba(255,255,255,.2)!important;border-radius:22px!important;background:linear-gradient(145deg,#321a2b,#1b101e)!important;box-shadow:0 24px 70px rgba(0,0,0,.45)!important}
-.overlay{backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}
-.market-top,.top,.topline,.head,.panel-head{gap:14px}
-.market-top h1,.top h1,.topline h1,.head h1,.lb-title{letter-spacing:.2px!important}
-.tokens,.pill,.pill .coin{border:1px solid rgba(255,255,255,.2)!important;border-radius:999px!important;background:rgba(15,8,17,.45)!important;box-shadow:inset 0 1px rgba(255,255,255,.08)!important}
-.banner{border:1px solid rgba(255,255,255,.2)!important;border-radius:24px!important;box-shadow:0 18px 44px rgba(0,0,0,.25)!important}
-.stat{border:1px solid rgba(255,255,255,.16)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(42,18,32,.9),rgba(20,11,22,.9))!important;box-shadow:0 10px 24px rgba(0,0,0,.16)!important;transition:transform .2s ease,border-color .2s ease!important}
-.stat:hover{transform:translateY(-3px)!important;border-color:rgba(255,255,255,.3)!important}
-.stat .label{font-family:Nunito,system-ui,sans-serif!important;font-size:13px!important;font-weight:1000!important;letter-spacing:.5px!important}
-.stat .value{font-family:Nunito,system-ui,sans-serif!important;font-weight:1000!important}
-.panel h2,.section-head h2,.group h2{font-family:"Titan One",Nunito,sans-serif!important}
-@media(max-width:640px){.tile,.lb-row,.section,.group,.ticket,.mini,.b-tile{border-radius:13px!important}.banner{border-radius:18px!important}}
