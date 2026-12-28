@@ -120,7 +120,6 @@
         </div>
       </main>
     </div>
-    <div class="chat-toast" id="tokenToast">+5 tokens · Chat reward</div>
   </div>
 <script>
 (function(){
@@ -222,15 +221,9 @@
     pending.set(id,{id,message,username:username||'You',ts:Date.now(),avatar:profile.pfp,badges:profile.badges||[]});render();input.focus();
     try{
       const result=await request('/api/message/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
-      pending.delete(id);if(result&&result.id)add(result);else render();rewardChatTokens();
+      pending.delete(id);if(result&&result.id)add(result);else render();
     }catch(error){pending.delete(id);render();input.value=message;input.focus();setState(error.message||'Could not send');}
   });
-  function rewardChatTokens(){
-    const now=Date.now();if(now-lastRewardTime<10000)return;lastRewardTime=now;
-    request('/api/profile/balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens:Math.max(0,profile.tokens||0)+5})})
-      .then(data=>{profile.tokens=Number(data.tokens)||profile.tokens;$('myTokens').textContent=profile.tokens.toLocaleString()+' tokens';const toast=$('tokenToast');toast.classList.add('show');clearTimeout(rewardTimer);rewardTimer=setTimeout(()=>toast.classList.remove('show'),1800);})
-      .catch(()=>{});
-  }
   async function updatePresence(){try{await request('/api/presence',{method:'POST'});}catch(e){}}
   async function updateOnline(){try{const data=await request('/api/online-count');online.textContent=String(Number(data.count)||0);}catch(e){online.textContent='0';}}
   loadCache();loadProfile();loadHistory();connect();updatePresence();updateOnline();
