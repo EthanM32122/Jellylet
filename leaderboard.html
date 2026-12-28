@@ -352,7 +352,6 @@
         const me = await api(API.me);
         if (!me) return;
         meName = me.username;
-        if (me.isAdmin) document.getElementById('adminLink').style.display = '';
         await load();
       } catch (e) {
         location.href = LOGIN_PAGE;
