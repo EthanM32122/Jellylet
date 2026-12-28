@@ -30,6 +30,8 @@
     .chat-avatar{width:39px;height:39px;flex:0 0 39px;object-fit:cover;border-radius:11px;background:#38343a;border:1px solid rgba(255,255,255,.14)}
     .chat-message-body{min-width:0;flex:1;padding:9px 12px;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.075);border-radius:4px 13px 13px 13px}
     .chat-message.mine .chat-message-body{background:rgba(240,68,85,.13);border-color:rgba(240,68,85,.2)}
+    .chat-message.chat-pending .chat-message-body{border-color:rgba(49,207,118,.28);box-shadow:inset 2px 0 #35d27b}
+    .chat-message.chat-pending .chat-time{color:#9cf0b8}
     .chat-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px}
     .chat-name{font:900 13px Nunito,sans-serif;color:#fff}
     .chat-time{font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.42)}
@@ -148,7 +150,7 @@
     const list=[...messages.values()].sort((a,b)=>a.ts-b.ts).slice(-100);
     const fragment=document.createDocumentFragment();
     list.forEach(m=>fragment.appendChild(old.get(m.id)||makeMessage(m)));
-    pending.forEach((p,id)=>{const row=makeMessage({...p,id,username:username||'You'});row.style.opacity='.62';fragment.appendChild(row);});
+    pending.forEach((p,id)=>{const row=makeMessage({...p,id,username:username||'You'});row.classList.add('chat-pending');fragment.appendChild(row);});
     if(!list.length&&!pending.size){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='No messages yet. Start the conversation!';fragment.appendChild(empty);}
     feed.replaceChildren(fragment);if(nearBottom)feed.scrollTop=feed.scrollHeight;
   }
@@ -188,14 +190,40 @@
     historyTimer=setTimeout(()=>{if(!messages.size)loadHistory();},1100);
   }
   function scheduleReconnect(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,reconnectDelay);reconnectDelay=Math.min(reconnectDelay*1.7,7000);}
-  form.addEventListener('submit',async event=>{
-    event.preventDefault();const message=input.value.trim();if(!message||message.length>200)return;
-    input.value='';const id='pending-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-    pending.set(id,{id,message,username:username||'You',ts:Date.now(),avatar:profile.pfp,badges:profile.badges||[]});render();input.focus();
-    try{
-      const result=await request('/api/message/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
-      pending.delete(id);if(result&&result.id)add(result);else render();
-    }catch(error){pending.delete(id);render();input.value=message;input.focus();setState(error.message||'Could not send');}
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const message=input.value.trim();
+    if(!message||message.length>200)return;
+    input.value='';
+    const id='pending-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    const optimistic={id,message,username:username||'You',ts:Date.now(),avatar:profile.pfp,badges:profile.badges||[]};
+    pending.set(id,optimistic);
+    render();
+    input.focus();
+    // Fire the save request in the background. Never make the composer wait.
+    fetch('/api/message/send',{
+      method:'POST',
+      cache:'no-store',
+      keepalive:true,
+      headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({message})
+    }).then(async response=>{
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.message||'Message could not be sent');
+      pending.delete(id);
+      if(result&&result.id)add(result);
+      else render();
+    }).catch(error=>{
+      // A WebSocket echo means the server accepted it even if the HTTP reply failed.
+      const echoed=[...messages.values()].some(m=>m.username.toLowerCase()===(username||'').toLowerCase()&&m.message===message&&Math.abs(m.ts-optimistic.ts)<15000);
+      pending.delete(id);
+      if(!echoed){
+        render();
+        setState(error.message||'Message failed');
+        input.placeholder='Message failed — try again';
+        setTimeout(()=>{if(input.placeholder==='Message failed — try again')input.placeholder='Message #global';},2500);
+      }
+    });
   });
   async function updatePresence(){try{await request('/api/presence',{method:'POST'});}catch(e){}}
   async function updateOnline(){try{const data=await request('/api/online-count');online.textContent=String(Number(data.count)||0);}catch(e){online.textContent='0';}}
