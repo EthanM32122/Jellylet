@@ -7,225 +7,235 @@
   <title>Chat | Jellylet</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="polish.css">
   <script src="sidebar.js" defer></script>
   <style>
-    .chat-layout{display:flex;min-height:100vh}
-    .chat-main{flex:1;min-width:0;padding:clamp(16px,3vw,38px);display:flex;flex-direction:column}
-    .chat-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 auto 18px;width:min(100%,1050px)}
-    .chat-heading h1{font-size:clamp(27px,4vw,38px);margin:0}
-    .chat-state{font:800 12px Nunito,sans-serif;color:#fff;background:rgba(0,0,0,.28);padding:8px 12px;border:1px solid rgba(255,255,255,.15);border-radius:99px}
-    .chat-card{width:min(100%,1050px);margin:0 auto;flex:1;min-height:460px;max-height:calc(100vh - 125px);display:flex;flex-direction:column;overflow:hidden;background:rgba(28,10,17,.88);border:1px solid rgba(255,255,255,.17);border-radius:22px;box-shadow:0 18px 45px rgba(0,0,0,.24)}
-    .chat-toolbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.1);font:900 13px Nunito,sans-serif;color:rgba(255,255,255,.78)}
-    .chat-feed{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px;display:flex;flex-direction:column;gap:12px;scrollbar-gutter:stable}
-    .chat-empty{margin:auto;text-align:center;color:rgba(255,255,255,.6);font:800 14px Nunito,sans-serif;padding:28px}
-    .chat-message{display:flex;align-items:flex-start;gap:10px;max-width:100%;animation:chatIn .12s ease-out}
-    @keyframes chatIn{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
-    .chat-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:12px;object-fit:cover;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.14)}
-    .chat-message-body{min-width:0;flex:1;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.07);border-radius:4px 15px 15px 15px;padding:9px 12px}
-    .chat-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:4px;font:900 12px Nunito,sans-serif}
-    .chat-name{color:#fff}
+    .chat-page{display:flex;gap:18px;min-height:calc(100vh - 30px);padding:clamp(12px,2vw,26px);min-width:0}
+    .chat-workspace{display:grid;grid-template-columns:210px minmax(0,1fr) 190px;gap:14px;width:100%;max-width:1500px;margin:0 auto;min-height:calc(100vh - 82px)}
+    .chat-rail,.chat-center,.chat-online{min-width:0;background:rgba(25,22,26,.91);border:1px solid rgba(255,255,255,.15);border-radius:17px;box-shadow:0 14px 35px rgba(0,0,0,.23);backdrop-filter:blur(10px)}
+    .chat-rail{padding:16px 12px;display:flex;flex-direction:column;gap:15px}
+    .chat-brand{font:400 25px/1.1 "Titan One",Nunito,sans-serif;color:#fff;padding:3px 7px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
+    .chat-player{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:13px;min-width:0}
+    .chat-player img{width:42px;height:42px;object-fit:cover;border-radius:11px;background:#38343a;border:2px solid rgba(255,255,255,.15)}
+    .chat-player-copy{min-width:0}
+    .chat-player-name{font:900 13px Nunito,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .chat-player-balance{font:900 11px Nunito,sans-serif;color:#ffd166;margin-top:2px}
+    .chat-section-label{font:900 10px Nunito,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:rgba(255,255,255,.48);padding:0 8px}
+    .chat-room{display:flex;align-items:center;gap:9px;width:100%;border:1px solid transparent;border-radius:10px;background:transparent;color:rgba(255,255,255,.72);padding:10px 11px;text-align:left;font:900 13px Nunito,sans-serif;cursor:pointer}
+    .chat-room i{width:17px;text-align:center;color:rgba(255,255,255,.58)}
+    .chat-room.active{color:#fff;background:linear-gradient(100deg,rgba(240,68,85,.28),rgba(49,207,118,.12));border-color:rgba(255,255,255,.13);box-shadow:inset 3px 0 #35d27b}
+    .chat-room.active i{color:#7ff0a7}
+    .chat-shortcuts{margin-top:auto;display:grid;gap:7px}
+    .chat-shortcut{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;text-decoration:none;color:rgba(255,255,255,.78);font:900 12px Nunito,sans-serif;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08)}
+    .chat-shortcut:hover{background:rgba(255,255,255,.1);color:#fff}
+    .chat-center{display:flex;flex-direction:column;overflow:hidden;min-height:520px}
+    .chat-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 19px;background:rgba(0,0,0,.17);border-bottom:1px solid rgba(255,255,255,.12)}
+    .chat-top-title{font:400 22px "Titan One",Nunito,sans-serif;color:#fff}
+    .chat-top-sub{font:700 11px Nunito,sans-serif;color:rgba(255,255,255,.52);margin-top:2px}
+    .chat-connection{font:900 10px Nunito,sans-serif;color:#a7f3c2;background:rgba(49,207,118,.12);border:1px solid rgba(49,207,118,.22);border-radius:99px;padding:7px 10px;white-space:nowrap}
+    .chat-feed{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+    .chat-empty{margin:auto;text-align:center;color:rgba(255,255,255,.58);font:800 13px Nunito,sans-serif;padding:25px}
+    .chat-message{display:flex;align-items:flex-start;gap:10px;animation:chatPop .14s ease-out}
+    @keyframes chatPop{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+    .chat-avatar{width:39px;height:39px;flex:0 0 39px;object-fit:cover;border-radius:11px;background:#38343a;border:1px solid rgba(255,255,255,.14)}
+    .chat-message-body{min-width:0;flex:1;padding:9px 12px;background:rgba(255,255,255,.065);border:1px solid rgba(255,255,255,.075);border-radius:4px 13px 13px 13px}
+    .chat-message.mine .chat-message-body{background:rgba(240,68,85,.13);border-color:rgba(240,68,85,.2)}
+    .chat-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+    .chat-name{font:900 13px Nunito,sans-serif;color:#fff}
     .chat-time{font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.42)}
     .chat-badges{display:inline-flex;align-items:center;gap:3px}
-    .chat-badge{width:20px;height:20px;object-fit:contain;vertical-align:middle}
-    .chat-text{font:700 14px/1.45 Nunito,sans-serif;color:rgba(255,255,255,.93);overflow-wrap:anywhere;white-space:pre-wrap}
-    .chat-message.mine .chat-message-body{background:rgba(255,64,79,.15);border-color:rgba(255,110,120,.16)}
-    .chat-compose{display:flex;gap:10px;padding:14px;border-top:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.13)}
-    .chat-compose input{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:13px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.17);color:white;font:700 14px Nunito,sans-serif}
-    .chat-compose button{height:46px;min-width:52px;padding:0 17px;border:0;border-radius:13px;background:#f04451;color:white;font-size:16px;cursor:pointer}
-    .chat-compose button:disabled{opacity:.5;cursor:not-allowed}
-    .chat-note{padding:0 16px 12px;color:rgba(255,255,255,.42);font:700 10px Nunito,sans-serif;text-align:center}
-    @media(max-width:760px){.chat-main{padding:14px 10px}.chat-card{min-height:calc(100vh - 175px);max-height:none}.chat-heading{padding:0 4px}.chat-feed{padding:12px}.chat-compose{padding:10px}.chat-avatar{width:33px;height:33px;flex-basis:33px}}
+    .chat-badge{width:19px;height:19px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+    .chat-text{font:700 13px/1.5 Nunito,sans-serif;color:rgba(255,255,255,.93);overflow-wrap:anywhere;white-space:pre-wrap}
+    .chat-compose-wrap{padding:12px 14px 13px;background:rgba(0,0,0,.15);border-top:1px solid rgba(255,255,255,.11)}
+    .chat-compose{display:flex;gap:9px;align-items:center}
+    .chat-compose input{flex:1;min-width:0;height:45px;padding:0 14px;border-radius:11px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.16);color:#fff;font:800 13px Nunito,sans-serif;outline:none}
+    .chat-compose input:focus{border-color:#f04455;box-shadow:0 0 0 3px rgba(240,68,85,.13)}
+    .chat-compose button{height:45px;min-width:48px;padding:0 15px;border:0;border-radius:11px;background:linear-gradient(135deg,#f04455,#d72d49);color:white;font-size:14px;cursor:pointer;box-shadow:0 5px 13px rgba(215,45,73,.22)}
+    .chat-compose button:disabled{opacity:.55;cursor:not-allowed}
+    .chat-compose-hint{font:700 10px Nunito,sans-serif;color:rgba(255,255,255,.4);padding:8px 3px 0}
+    .chat-online{padding:16px 12px;display:flex;flex-direction:column;gap:12px}
+    .chat-online-head{display:flex;align-items:center;justify-content:space-between;font:400 16px "Titan One",Nunito,sans-serif}
+    .chat-online-count{font:900 11px Nunito,sans-serif;color:#9cf0b8;background:rgba(49,207,118,.13);border:1px solid rgba(49,207,118,.2);padding:5px 8px;border-radius:99px}
+    .chat-online-card{padding:12px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08)}
+    .chat-online-card strong{display:block;font:900 13px Nunito,sans-serif;color:#fff}
+    .chat-online-card span{display:block;font:700 11px Nunito,sans-serif;color:rgba(255,255,255,.5);margin-top:4px}
+    .chat-online-status{display:flex;align-items:center;gap:7px;font:800 11px Nunito,sans-serif;color:rgba(255,255,255,.65)}
+    .chat-online-status:before{content:"";width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 9px rgba(74,222,128,.65)}
+    .chat-toast{position:fixed;right:24px;top:20px;z-index:100;padding:10px 15px;border-radius:11px;background:#29252b;border:1px solid rgba(255,209,102,.45);color:#ffd166;font:900 12px Nunito,sans-serif;opacity:0;transform:translateY(-7px);transition:.2s;pointer-events:none}
+    .chat-toast.show{opacity:1;transform:none}
+    @media(max-width:1120px){.chat-workspace{grid-template-columns:190px minmax(0,1fr)}.chat-online{display:none}}
+    @media(max-width:760px){.chat-page{padding:9px}.chat-workspace{display:flex;flex-direction:column;min-height:calc(100vh - 95px)}.chat-rail{padding:10px;gap:9px}.chat-brand,.chat-player,.chat-section-label,.chat-shortcuts{display:none}.chat-rail nav{display:flex;gap:6px;overflow-x:auto}.chat-room{width:auto;white-space:nowrap;padding:9px 12px}.chat-center{min-height:65vh}.chat-top{padding:13px}.chat-feed{padding:12px}.chat-avatar{width:34px;height:34px;flex-basis:34px}.chat-compose-wrap{padding:10px}}
     @media(prefers-reduced-motion:reduce){.chat-message{animation:none}}
-
-</style>
-  <link rel="stylesheet" href="polish.css">
+  </style>
 </head>
 <body>
   <div class="page">
     <div class="christmas-lights" aria-hidden="true"></div>
-    <div class="shell chat-layout">
+    <div class="shell">
       <aside class="sidebar">
         <div class="title">Jellylet</div>
         <nav class="sidebar-nav" aria-label="Main navigation"></nav>
       </aside>
-      <main class="main chat-main">
-        <header class="chat-heading">
-          <h1>Chat</h1>
-          <span class="chat-state" id="connectionState">Connecting…</span>
-        </header>
-        <section class="chat-card" aria-label="Jellylet public chat">
-          <div class="chat-toolbar"><span><i class="fas fa-comments"></i> Community chat</span><span id="onlineCount"> </span></div>
-          <div class="chat-feed" id="chatFeed" aria-live="polite">
-            <div class="chat-empty" id="chatEmpty">Loading messages…</div>
-          </div>
-          <form class="chat-compose" id="chatForm">
-            <input id="chatInput" maxlength="200" autocomplete="off" placeholder="Write a message…" aria-label="Write a message" required>
-            <button id="sendButton" type="submit" aria-label="Send message"><i class="fas fa-paper-plane"></i></button>
-          </form>
-          <div class="chat-note">Be kind. Messages are limited to 200 characters.</div>
-        </section>
+      <main class="main chat-page">
+        <div class="chat-workspace">
+          <aside class="chat-rail">
+            <div class="chat-brand">JELLYLET</div>
+            <div class="chat-player">
+              <img id="myAvatar" alt="" src="">
+              <div class="chat-player-copy">
+                <div class="chat-player-name" id="myName">Player</div>
+                <div class="chat-player-balance" id="myTokens">Tokens</div>
+              </div>
+            </div>
+            <div class="chat-section-label">Channels</div>
+            <nav aria-label="Chat channels">
+              <button class="chat-room active" type="button"><i class="fas fa-hashtag"></i> global</button>
+            </nav>
+            <div class="chat-shortcuts">
+              <a class="chat-shortcut" href="market.html"><i class="fas fa-store"></i> Market</a>
+              <a class="chat-shortcut" href="collection.html"><i class="fas fa-book-open"></i> Blooks</a>
+              <a class="chat-shortcut" href="bazaar.html"><i class="fas fa-gavel"></i> Bazaar</a>
+              <a class="chat-shortcut" href="dashboard.html"><i class="fas fa-chart-bar"></i> Stats</a>
+            </div>
+          </aside>
+          <section class="chat-center" aria-label="Jellylet community chat">
+            <header class="chat-top">
+              <div><div class="chat-top-title"># global</div><div class="chat-top-sub">Hang out with the Jellylet community</div></div>
+              <span class="chat-connection" id="connectionState">Connecting</span>
+            </header>
+            <div class="chat-feed" id="chatFeed" aria-live="polite"><div class="chat-empty">Loading messages…</div></div>
+            <div class="chat-compose-wrap">
+              <form class="chat-compose" id="chatForm">
+                <input id="chatInput" maxlength="200" autocomplete="off" placeholder="Message #global" aria-label="Write a message" required>
+                <button id="sendButton" type="submit" aria-label="Send message"><i class="fas fa-paper-plane"></i></button>
+              </form>
+              <div class="chat-compose-hint">Keep it friendly. 200 characters maximum.</div>
+            </div>
+          </section>
+          <aside class="chat-online">
+            <div class="chat-online-head">Online <span class="chat-online-count" id="onlineCount">0</span></div>
+            <div class="chat-online-card"><strong>Community</strong><span>Players currently active on Jellylet.</span></div>
+            <div class="chat-online-status">Live presence</div>
+          </aside>
+        </div>
       </main>
     </div>
+    <div class="chat-toast" id="tokenToast">+5 tokens · Chat reward</div>
   </div>
 <script>
 (function(){
   'use strict';
-  const $ = id => document.getElementById(id);
-  const feed = $('chatFeed'), input = $('chatInput'), form = $('chatForm');
-  const state = $('connectionState'), online = $('onlineCount'), sendButton = $('sendButton');
-  const token = localStorage.getItem('jellyletOwnerToken') || '';
-  const username = (localStorage.getItem('currentUser') || '').trim();
-  const messages = new Map();
-  const pending = new Map();
-  const CACHE_KEY = 'jellylet_chat_cache_v2';
-  let socket = null, reconnectTimer = 0, historyTimer = 0, onlineTimer = 0, presenceTimer = 0;
-  let reconnectDelay = 700, destroyed = false;
-
-  if (!token) { location.replace('login.html'); return; }
-
-  function setState(value){ state.textContent = value; }
-  function esc(value){ return String(value == null ? '' : value); }
-  function pick(obj, keys){ for(const key of keys) if(obj && obj[key] != null && obj[key] !== '') return obj[key]; return ''; }
+  const $=id=>document.getElementById(id);
+  const feed=$('chatFeed'),input=$('chatInput'),form=$('chatForm'),state=$('connectionState'),online=$('onlineCount');
+  const token=localStorage.getItem('jellyletOwnerToken')||'';
+  let username=(localStorage.getItem('currentUser')||'').trim();
+  const messages=new Map(),pending=new Map();
+  const CACHE_KEY='jellylet_chat_cache_v2';
+  let socket=null,reconnectTimer=0,historyTimer=0,onlineTimer=0,presenceTimer=0,rewardTimer=0;
+  let reconnectDelay=700,destroyed=false,lastRewardTime=0,profile={pfp:'',tokens:0,badges:[]};
+  if(!token){location.replace('login.html');return;}
+  function setState(value){state.textContent=value;}
+  function pick(obj,keys){for(const key of keys)if(obj&&obj[key]!=null&&obj[key]!=='')return obj[key];return '';}
   function normalize(raw){
-    const m = raw && typeof raw === 'object' ? raw : {};
-    return {
-      id: String(pick(m,['id','_id']) || ('msg-'+Math.random().toString(36).slice(2))),
-      username: String(pick(m,['username','name','user']) || 'Player'),
-      message: String(pick(m,['message','text','content']) || ''),
-      ts: Number(pick(m,['ts','timestamp','createdAt'])) || Date.now(),
-      avatar: String(pick(m,['avatar','pfp','profilePicture','profilePic','image']) || ''),
-      badges: pick(m,['badges','badgeImages','unlockedBadges']) || []
-    };
+    const m=raw&&typeof raw==='object'?raw:{};
+    let ts=Number(pick(m,['ts','timestamp','createdAt']))||Date.now();
+    if(ts>0&&ts<1000000000000)ts*=1000;
+    return {id:String(pick(m,['id','_id'])||('msg-'+Math.random().toString(36).slice(2))),username:String(pick(m,['username','name','user'])||'Player'),message:String(pick(m,['message','text','content'])||''),ts,avatar:String(pick(m,['pfp','avatar','profilePicture','profilePic','image'])||''),badges:pick(m,['badges','badgeImages','unlockedBadges'])||[]};
   }
-  function saveCache(){
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify([...messages.values()].slice(-100))); } catch(e){}
-  }
-  function loadCache(){
-    try {
-      const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
-      if(Array.isArray(saved)) saved.slice(-100).forEach(item => { const m=normalize(item); messages.set(m.id,m); });
-      render();
-    } catch(e){}
-  }
+  function saveCache(){try{localStorage.setItem(CACHE_KEY,JSON.stringify([...messages.values()].slice(-100)));}catch(e){}}
+  function loadCache(){try{const saved=JSON.parse(localStorage.getItem(CACHE_KEY)||'[]');if(Array.isArray(saved))saved.slice(-100).forEach(item=>{const m=normalize(item);messages.set(m.id,m);});render();}catch(e){}}
   function add(raw){
-    const m=normalize(raw);
-    if(!m.message) return;
+    const m=normalize(raw);if(!m.message)return;
     messages.set(m.id,m);
-    if(messages.size>100){
-      const sorted=[...messages.values()].sort((a,b)=>a.ts-b.ts);
-      while(sorted.length>100){ const old=sorted.shift(); messages.delete(old.id); }
-    }
-    if(username && m.username.toLowerCase()===username.toLowerCase()){
-      for(const [id,p] of pending){ if(p.message===m.message){ pending.delete(id); break; } }
-    }
-    saveCache(); render();
+    if(messages.size>100){const sorted=[...messages.values()].sort((a,b)=>a.ts-b.ts);while(sorted.length>100)messages.delete(sorted.shift().id);}
+    if(username&&m.username.toLowerCase()===username.toLowerCase())for(const [id,p] of pending){if(p.message===m.message){pending.delete(id);break;}}
+    saveCache();render();
   }
-  function badgeList(value){
-    if(!Array.isArray(value)) return [];
-    return value.map(b=>{
-      if(typeof b==='string') return b;
-      if(b && typeof b==='object') return pick(b,['image','url','src','art','imageUrl']);
-      return '';
-    }).filter(Boolean).slice(0,8);
+  function badgeArt(list){
+    if(!Array.isArray(list))return [];
+    return list.map(b=>typeof b==='string'?b:(b&&typeof b==='object'?pick(b,['art','image','url','src','imageUrl']):'')).filter(src=>typeof src==='string'&&src.length>0).slice(0,8);
   }
+  function fallbackAvatar(name){return 'https://ui-avatars.com/api/?name='+encodeURIComponent(name||'J')+'&background=6b2635&color=fff&bold=true';}
   function makeMessage(m){
-    const row=document.createElement('article'); row.className='chat-message'; row.dataset.id=m.id;
-    if(username && m.username.toLowerCase()===username.toLowerCase()) row.classList.add('mine');
-    const avatar=document.createElement('img'); avatar.className='chat-avatar'; avatar.alt=''; avatar.loading='lazy';
-    avatar.src=m.avatar || 'https://ui-avatars.com/api/?name='+encodeURIComponent(m.username)+'&background=6b2635&color=fff&bold=true';
-    avatar.onerror=function(){this.onerror=null;this.src='https://ui-avatars.com/api/?name=J&background=6b2635&color=fff';};
-    const body=document.createElement('div'); body.className='chat-message-body';
-    const meta=document.createElement('div'); meta.className='chat-meta';
-    const name=document.createElement('span'); name.className='chat-name'; name.textContent=m.username;
-    meta.appendChild(name);
-    const badges=document.createElement('span'); badges.className='chat-badges';
-    badgeList(m.badges).forEach(src=>{const img=document.createElement('img');img.className='chat-badge';img.alt='';img.loading='lazy';img.src=src;img.onerror=function(){this.remove();};badges.appendChild(img);});
+    const row=document.createElement('article');row.className='chat-message';row.dataset.id=m.id;
+    if(username&&m.username.toLowerCase()===username.toLowerCase())row.classList.add('mine');
+    const avatar=document.createElement('img');avatar.className='chat-avatar';avatar.alt='';avatar.loading='lazy';avatar.src=m.avatar||fallbackAvatar(m.username);avatar.onerror=function(){this.onerror=null;this.src=fallbackAvatar(m.username);};
+    const body=document.createElement('div');body.className='chat-message-body';
+    const meta=document.createElement('div');meta.className='chat-meta';
+    const name=document.createElement('span');name.className='chat-name';name.textContent=m.username;meta.appendChild(name);
+    const badges=document.createElement('span');badges.className='chat-badges';
+    badgeArt(m.badges).forEach(src=>{const img=document.createElement('img');img.className='chat-badge';img.alt='';img.loading='lazy';img.src=src;img.onerror=function(){this.remove();};badges.appendChild(img);});
     meta.appendChild(badges);
-    const time=document.createElement('time');time.className='chat-time';
-    const date=new Date(m.ts);time.textContent=Number.isNaN(date.getTime())?'':date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    meta.appendChild(time);
+    const time=document.createElement('time');time.className='chat-time';const date=new Date(m.ts);time.textContent=Number.isNaN(date.getTime())?'':date.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});meta.appendChild(time);
     const text=document.createElement('div');text.className='chat-text';text.textContent=m.message;
     body.append(meta,text);row.append(avatar,body);return row;
   }
   function render(){
-    const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<100;
+    const nearBottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<110;
     const old=new Map([...feed.querySelectorAll('.chat-message')].map(node=>[node.dataset.id,node]));
     const list=[...messages.values()].sort((a,b)=>a.ts-b.ts).slice(-100);
     const fragment=document.createDocumentFragment();
     list.forEach(m=>fragment.appendChild(old.get(m.id)||makeMessage(m)));
-    pending.forEach((p,id)=>{const row=makeMessage({...p,id,username:username||'You',ts:Date.now()});row.classList.add('mine');row.style.opacity='.65';fragment.appendChild(row);});
-    if(!list.length && !pending.size){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='No messages yet. Say hello!';fragment.appendChild(empty);}
-    feed.replaceChildren(fragment);
-    if(bottom) feed.scrollTop=feed.scrollHeight;
+    pending.forEach((p,id)=>{const row=makeMessage({...p,id,username:username||'You'});row.style.opacity='.62';fragment.appendChild(row);});
+    if(!list.length&&!pending.size){const empty=document.createElement('div');empty.className='chat-empty';empty.textContent='No messages yet. Start the conversation!';fragment.appendChild(empty);}
+    feed.replaceChildren(fragment);if(nearBottom)feed.scrollTop=feed.scrollHeight;
   }
-  async function request(url, options){
+  async function request(url,options){
     const headers=Object.assign({'Authorization':'Bearer '+token},options&&options.headers||{});
     const response=await fetch(url,Object.assign({cache:'no-store'},options||{},{headers}));
     const data=await response.json().catch(()=>({}));
-    if(!response.ok) throw new Error(data.message||'Request failed ('+response.status+')');
+    if(!response.ok)throw new Error(data.message||'Request failed ('+response.status+')');
     return data;
   }
-  async function loadHistory(){
+  async function loadProfile(){
     try{
-      const list=await request('/api/chat');
-      if(Array.isArray(list)){list.forEach(add);setState(socket&&socket.readyState===1?'Live':'Connected');}
-    }catch(error){if(error.message.toLowerCase().includes('sign in')||error.message.toLowerCase().includes('session')){setState('Session expired');}else setState('Offline');}
+      const me=await request('/api/me');username=String(me.username||username);$('myName').textContent=username||'Player';
+      const user=await request('/api/user/'+encodeURIComponent(username));
+      profile=user||profile;profile.tokens=Number(user.tokens)||0;
+      $('myTokens').textContent=profile.tokens.toLocaleString()+' tokens';
+      $('myAvatar').src=profile.pfp||fallbackAvatar(username);
+      $('myAvatar').onerror=function(){this.onerror=null;this.src=fallbackAvatar(username);};
+    }catch(e){$('myName').textContent=username||'Player';$('myAvatar').src=fallbackAvatar(username);}
+  }
+  async function loadHistory(){
+    try{const list=await request('/api/chat');if(Array.isArray(list)){list.forEach(add);setState(socket&&socket.readyState===1?'Live':'Connected');}}
+    catch(error){setState(error.message.toLowerCase().includes('session')?'Session expired':'Offline');}
   }
   function connect(){
-    if(destroyed) return;
+    if(destroyed)return;
     const scheme=location.protocol==='https:'?'wss:':'ws:';
-    try{socket=new WebSocket(scheme+'//'+location.host+'/ws/chat');}
-    catch(e){scheduleReconnect();return;}
-    socket.addEventListener('open',()=>{
-      reconnectDelay=700;setState('Connecting…');
-      socket.send(JSON.stringify({type:'auth',token}));
-    });
+    try{socket=new WebSocket(scheme+'//'+location.host+'/ws/chat');}catch(e){scheduleReconnect();return;}
+    socket.addEventListener('open',()=>{reconnectDelay=700;setState('Connecting');socket.send(JSON.stringify({type:'auth',token}));});
     socket.addEventListener('message',event=>{
       let packet;try{packet=JSON.parse(event.data);}catch(e){return;}
-      if(packet.type==='history' && Array.isArray(packet.messages)){
-        packet.messages.forEach(add);clearTimeout(historyTimer);setState('Live');
-      }else if(packet.type==='message' && packet.message){add(packet.message);setState('Live');}
+      if(packet.type==='history'&&Array.isArray(packet.messages)){packet.messages.forEach(add);clearTimeout(historyTimer);setState('Live');}
+      else if(packet.type==='message'&&packet.message){add(packet.message);setState('Live');}
     });
-    socket.addEventListener('close',()=>{
-      if(!destroyed){setState('Reconnecting…');scheduleReconnect();}
-    });
-    socket.addEventListener('error',()=>{setState('Reconnecting…');});
+    socket.addEventListener('close',()=>{if(!destroyed){setState('Reconnecting');scheduleReconnect();}});
+    socket.addEventListener('error',()=>setState('Reconnecting'));
     historyTimer=setTimeout(()=>{if(!messages.size)loadHistory();},1100);
   }
-  function scheduleReconnect(){
-    clearTimeout(reconnectTimer);
-    reconnectTimer=setTimeout(connect,reconnectDelay);
-    reconnectDelay=Math.min(reconnectDelay*1.7,7000);
-  }
+  function scheduleReconnect(){clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connect,reconnectDelay);reconnectDelay=Math.min(reconnectDelay*1.7,7000);}
   form.addEventListener('submit',async event=>{
-    event.preventDefault();
-    const message=input.value.trim();
-    if(!message||message.length>200) return;
-    input.value='';
-    const id='pending-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-    pending.set(id,{id,message,username:username||'You',ts:Date.now()});
-    render();input.focus();
+    event.preventDefault();const message=input.value.trim();if(!message||message.length>200)return;
+    input.value='';const id='pending-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    pending.set(id,{id,message,username:username||'You',ts:Date.now(),avatar:profile.pfp,badges:profile.badges||[]});render();input.focus();
     try{
       const result=await request('/api/message/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});
-      pending.delete(id);
-      if(result && result.id) add(result); else render();
-    }catch(error){
-      pending.delete(id);render();input.value=message;input.focus();
-      setState(error.message||'Could not send');
-    }
+      pending.delete(id);if(result&&result.id)add(result);else render();rewardChatTokens();
+    }catch(error){pending.delete(id);render();input.value=message;input.focus();setState(error.message||'Could not send');}
   });
+  function rewardChatTokens(){
+    const now=Date.now();if(now-lastRewardTime<10000)return;lastRewardTime=now;
+    request('/api/profile/balance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens:Math.max(0,profile.tokens||0)+5})})
+      .then(data=>{profile.tokens=Number(data.tokens)||profile.tokens;$('myTokens').textContent=profile.tokens.toLocaleString()+' tokens';const toast=$('tokenToast');toast.classList.add('show');clearTimeout(rewardTimer);rewardTimer=setTimeout(()=>toast.classList.remove('show'),1800);})
+      .catch(()=>{});
+  }
   async function updatePresence(){try{await request('/api/presence',{method:'POST'});}catch(e){}}
-  async function updateOnline(){try{const data=await request('/api/online-count');online.textContent=Number(data.count||0)+' online';}catch(e){online.textContent='';}}
-  loadCache();
-  loadHistory();
-  connect();
-  updatePresence();updateOnline();
-  presenceTimer=setInterval(updatePresence,30000);
-  onlineTimer=setInterval(updateOnline,30000);
-  window.addEventListener('pagehide',()=>{
-    destroyed=true;clearTimeout(reconnectTimer);clearTimeout(historyTimer);clearInterval(presenceTimer);clearInterval(onlineTimer);
-    if(socket && socket.readyState<2) socket.close();
-  },{once:true});
+  async function updateOnline(){try{const data=await request('/api/online-count');online.textContent=String(Number(data.count)||0);}catch(e){online.textContent='0';}}
+  loadCache();loadProfile();loadHistory();connect();updatePresence();updateOnline();
+  presenceTimer=setInterval(updatePresence,30000);onlineTimer=setInterval(updateOnline,15000);
+  window.addEventListener('pagehide',()=>{destroyed=true;clearTimeout(reconnectTimer);clearTimeout(historyTimer);clearTimeout(rewardTimer);clearInterval(presenceTimer);clearInterval(onlineTimer);if(socket&&socket.readyState<2)socket.close();},{once:true});
 })();
 </script>
 </body>
