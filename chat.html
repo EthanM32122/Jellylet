@@ -10,25 +10,15 @@
   <link rel="stylesheet" href="polish.css">
   <script src="sidebar.js" defer></script>
   <style>
-    .chat-page{display:flex;gap:18px;min-height:calc(100vh - 30px);padding:clamp(12px,2vw,26px);min-width:0}
-    .chat-workspace{display:grid;grid-template-columns:210px minmax(0,1fr) 190px;gap:14px;width:100%;max-width:1500px;margin:0 auto;min-height:calc(100vh - 82px)}
-    .chat-rail,.chat-center,.chat-online{min-width:0;background:rgba(25,22,26,.91);border:1px solid rgba(255,255,255,.15);border-radius:17px;box-shadow:0 14px 35px rgba(0,0,0,.23);backdrop-filter:blur(10px)}
-    .chat-rail{padding:16px 12px;display:flex;flex-direction:column;gap:15px}
-    .chat-brand{font:400 25px/1.1 "Titan One",Nunito,sans-serif;color:#fff;padding:3px 7px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
-    .chat-player{display:flex;align-items:center;gap:10px;padding:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:13px;min-width:0}
-    .chat-player img{width:42px;height:42px;object-fit:cover;border-radius:11px;background:#38343a;border:2px solid rgba(255,255,255,.15)}
-    .chat-player-copy{min-width:0}
-    .chat-player-name{font:900 13px Nunito,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .chat-player-balance{font:900 11px Nunito,sans-serif;color:#ffd166;margin-top:2px}
-    .chat-section-label{font:900 10px Nunito,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:rgba(255,255,255,.48);padding:0 8px}
-    .chat-room{display:flex;align-items:center;gap:9px;width:100%;border:1px solid transparent;border-radius:10px;background:transparent;color:rgba(255,255,255,.72);padding:10px 11px;text-align:left;font:900 13px Nunito,sans-serif;cursor:pointer}
-    .chat-room i{width:17px;text-align:center;color:rgba(255,255,255,.58)}
-    .chat-room.active{color:#fff;background:linear-gradient(100deg,rgba(240,68,85,.28),rgba(49,207,118,.12));border-color:rgba(255,255,255,.13);box-shadow:inset 3px 0 #35d27b}
+    .chat-page{display:flex;min-height:0;height:calc(100vh - 0px);width:100%;max-width:100%;padding:clamp(8px,1.1vw,14px);min-width:0;overflow:hidden}
+    .chat-workspace{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:12px;width:100%;max-width:none;min-width:0;min-height:0;height:100%;margin:0 auto}
+    .chat-center,.chat-online{min-width:0;background:rgba(25,22,26,.91);border:1px solid rgba(255,255,255,.15);border-radius:17px;box-shadow:0 14px 35px rgba(0,0,0,.23);backdrop-filter:blur(10px)}
+    .chat-room{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:rgba(255,255,255,.055);color:rgba(255,255,255,.78);padding:7px 11px;text-align:left;font:900 12px Nunito,sans-serif;cursor:pointer}
+    .chat-room i{width:14px;text-align:center;color:rgba(255,255,255,.58)}
+    .chat-room.active{color:#fff;background:linear-gradient(100deg,rgba(240,68,85,.28),rgba(49,207,118,.12));border-color:rgba(255,255,255,.2);box-shadow:inset 0 -2px #35d27b}
     .chat-room.active i{color:#7ff0a7}
-    .chat-shortcuts{margin-top:auto;display:grid;gap:7px}
-    .chat-shortcut{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;text-decoration:none;color:rgba(255,255,255,.78);font:900 12px Nunito,sans-serif;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08)}
-    .chat-shortcut:hover{background:rgba(255,255,255,.1);color:#fff}
-    .chat-center{display:flex;flex-direction:column;overflow:hidden;min-height:520px}
+    .chat-channel-strip{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.1)}
+    .chat-center{display:flex;flex-direction:column;overflow:hidden;min-height:0;height:100%}
     .chat-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 19px;background:rgba(0,0,0,.17);border-bottom:1px solid rgba(255,255,255,.12)}
     .chat-top-title{font:400 22px "Titan One",Nunito,sans-serif;color:#fff}
     .chat-top-sub{font:700 11px Nunito,sans-serif;color:rgba(255,255,255,.52);margin-top:2px}
@@ -63,8 +53,8 @@
     .chat-online-status:before{content:"";width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 9px rgba(74,222,128,.65)}
     .chat-toast{position:fixed;right:24px;top:20px;z-index:100;padding:10px 15px;border-radius:11px;background:#29252b;border:1px solid rgba(255,209,102,.45);color:#ffd166;font:900 12px Nunito,sans-serif;opacity:0;transform:translateY(-7px);transition:.2s;pointer-events:none}
     .chat-toast.show{opacity:1;transform:none}
-    @media(max-width:1120px){.chat-workspace{grid-template-columns:190px minmax(0,1fr)}.chat-online{display:none}}
-    @media(max-width:760px){.chat-page{padding:9px}.chat-workspace{display:flex;flex-direction:column;min-height:calc(100vh - 95px)}.chat-rail{padding:10px;gap:9px}.chat-brand,.chat-player,.chat-section-label,.chat-shortcuts{display:none}.chat-rail nav{display:flex;gap:6px;overflow-x:auto}.chat-room{width:auto;white-space:nowrap;padding:9px 12px}.chat-center{min-height:65vh}.chat-top{padding:13px}.chat-feed{padding:12px}.chat-avatar{width:34px;height:34px;flex-basis:34px}.chat-compose-wrap{padding:10px}}
+    @media(max-width:1050px){.chat-workspace{grid-template-columns:minmax(0,1fr)}.chat-online{display:none}}
+    @media(max-width:760px){.chat-page{padding:7px;height:auto;min-height:calc(100vh - 65px);overflow:visible}.chat-workspace{display:flex;flex-direction:column;min-height:calc(100vh - 85px);height:auto}.chat-center{min-height:65vh;height:65vh}.chat-top{padding:13px}.chat-feed{padding:12px}.chat-avatar{width:34px;height:34px;flex-basis:34px}.chat-compose-wrap{padding:10px}}
     @media(prefers-reduced-motion:reduce){.chat-message{animation:none}}
   </style>
 </head>
@@ -78,27 +68,9 @@
       </aside>
       <main class="main chat-page">
         <div class="chat-workspace">
-          <aside class="chat-rail">
-            <div class="chat-brand">JELLYLET</div>
-            <div class="chat-player">
-              <img id="myAvatar" alt="" src="">
-              <div class="chat-player-copy">
-                <div class="chat-player-name" id="myName">Player</div>
-                <div class="chat-player-balance" id="myTokens">Tokens</div>
-              </div>
-            </div>
-            <div class="chat-section-label">Channels</div>
-            <nav aria-label="Chat channels">
-              <button class="chat-room active" type="button"><i class="fas fa-hashtag"></i> global</button>
-            </nav>
-            <div class="chat-shortcuts">
-              <a class="chat-shortcut" href="market.html"><i class="fas fa-store"></i> Market</a>
-              <a class="chat-shortcut" href="collection.html"><i class="fas fa-book-open"></i> Blooks</a>
-              <a class="chat-shortcut" href="bazaar.html"><i class="fas fa-gavel"></i> Bazaar</a>
-              <a class="chat-shortcut" href="dashboard.html"><i class="fas fa-chart-bar"></i> Stats</a>
-            </div>
-          </aside>
+
           <section class="chat-center" aria-label="Jellylet community chat">
+            <nav class="chat-channel-strip" aria-label="Chat channels"><button class="chat-room active" type="button"><i class="fas fa-hashtag"></i> global</button></nav>
             <header class="chat-top">
               <div><div class="chat-top-title"># global</div><div class="chat-top-sub">Hang out with the Jellylet community</div></div>
               <span class="chat-connection" id="connectionState">Connecting</span>
