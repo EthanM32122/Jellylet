@@ -253,6 +253,21 @@ const readUsers = () => {
   return users;
 };
 
+// One-time at-rest migration: upgrade legacy plaintext passwords immediately.
+// Historical seed passwords are flagged so they must be reset by an administrator.
+{
+  const existing = readUsers();
+  let changed = false;
+  for (const user of existing) {
+    if (typeof user.password === 'string' && !user.password.startsWith('scrypt$')) {
+      if (user.password === '123') user.mustResetPassword = true;
+      user.password = hashPassword(user.password);
+      changed = true;
+    }
+  }
+  if (changed) writeUsers(existing);
+}
+
 // ============================================================================
 // HTML PAGE ROUTES (STATIC FILES)
 // ============================================================================
@@ -1196,6 +1211,5 @@ chatSockets.on('connection', client => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  // Bind to all interfaces so container hosting (Railway/Docker) can proxy traffic
   console.log(`Server binding to 0.0.0.0:${PORT}`);
 });
