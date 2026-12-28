@@ -138,13 +138,14 @@ function createMessage(item) {
 function paint(keepBottom = true) {
   const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 110;
   const fragment = document.createDocumentFragment();
+  const existing = new Map([...feed.querySelectorAll('.chat-message')].map(row => [row.dataset.id, row]));
   const list = orderedMessages();
   if (!list.length) {
     const empty = document.createElement('div');
     empty.className = 'chat-empty';
     empty.textContent = 'No messages yet. Say hello!';
     fragment.appendChild(empty);
-  } else list.forEach(item => fragment.appendChild(createMessage(item)));
+  } else list.forEach(item => fragment.appendChild(existing.get(String(item.id)) || createMessage(item)));
   feed.replaceChildren(fragment);
   if (keepBottom && atBottom) feed.scrollTop = feed.scrollHeight;
 }
@@ -157,6 +158,7 @@ function merge(items) {
       for (const [tempId, pendingItem] of pending) {
         if (pendingItem.message === (item.message || item.text)) {
           pending.delete(tempId);
+          messages.delete(tempId);
           break;
         }
       }
@@ -245,7 +247,6 @@ document.getElementById('composer').addEventListener('submit', async event => {
   input.value = '';
   paint();
   feed.scrollTop = feed.scrollHeight;
-  send.disabled = true;
   try {
     const saved = await request('/api/message/send', {method:'POST',body:JSON.stringify({message:text})});
     pending.delete(tempId);
@@ -259,7 +260,6 @@ document.getElementById('composer').addEventListener('submit', async event => {
     paint();
     showError('Could not send: ' + err.message);
   } finally {
-    send.disabled = false;
     input.focus();
   }
 });
