@@ -49,9 +49,18 @@
     if (user === 'ethan32' || user === 'oceanlet') addAdminLink(nav, here);
 
     var out = document.createElement('a');
-    out.href = 'logout.html';
+    out.href = 'login.html';
     out.className = 'logout';
-    out.onclick = function () { try { localStorage.removeItem('currentUser'); } catch (e) {} };
+    out.onclick = function (event) {
+      if (event) event.preventDefault();
+      var token = localStorage.getItem('jellyletOwnerToken') || '';
+      try {
+        localStorage.removeItem('currentUser');
+        localStorage.removeItem('jellyletOwnerToken');
+      } catch (e) {}
+      if (token) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, keepalive: true }).catch(function () {});
+      location.href = 'login.html';
+    };
     var oi = document.createElement('span'); oi.className = 'ico';
     oi.innerHTML = '<i class="fas fa-sign-out-alt"></i>';
     out.append(oi, document.createTextNode('Logout'));
