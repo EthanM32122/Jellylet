@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Leaderboard</title>
   <link rel="stylesheet" href="style.css">
+  <script src="sidebar.js"></script>
 
   <style>
     /* ---------- LEADERBOARD PAGE ONLY ---------- */
@@ -264,7 +265,8 @@
 
     async function api(url) {
       if (DEMO) return url.startsWith(API.me) ? { username: 'Player4' } : demoBoard;
-      const res = await fetch(url, { credentials: 'same-origin' });
+      const sessionToken = localStorage.getItem('jellyletOwnerToken') || '';
+      const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: sessionToken ? { Authorization: 'Bearer ' + sessionToken } : {} });
       if (res.status === 401) { location.href = LOGIN_PAGE; return null; }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
@@ -344,17 +346,19 @@
     setInterval(load, REFRESH_MS);
 
     /* ===== START ===== */
-    load();
-    (async () => {
+    async function start() {
       if (DEMO) document.getElementById('demoBanner').classList.add('show');
       try {
         const me = await api(API.me);
-        if (me) {
-          meName = me.username;
-          if (me.role === 'admin' || me.isAdmin) document.getElementById('adminLink').style.display = '';
-        }
-      } catch (e) { /* not critical */ }
-    })();
+        if (!me) return;
+        meName = me.username;
+        if (me.isAdmin) document.getElementById('adminLink').style.display = '';
+        await load();
+      } catch (e) {
+        location.href = LOGIN_PAGE;
+      }
+    }
+    start();
   })();
   </script>
 </body>
