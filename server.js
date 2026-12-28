@@ -311,9 +311,8 @@ app.post('/api/login', rateLimit('login', 10, 15 * 60 * 1000), (req, res) => {
   const { username, password } = req.body;
   const users = readUsers();
   const matchedUser = users.find(u => String(u.username).toLowerCase() === String(username || '').trim().toLowerCase());
+  if (matchedUser && matchedUser.mustResetPassword) return res.status(403).json({ message: 'This account still uses a temporary default password. Ask an admin to reset it before signing in.' });
   if (!matchedUser || !verifyPassword(matchedUser.password, password)) {
-    // The repository's historical seed password is publicly known; force an admin reset.
-    if (matchedUser && String(password || '') === '123') return res.status(403).json({ message: 'This account still uses a temporary default password. Ask an admin to reset it before signing in.' });
     // Generic message — don't reveal which field was wrong
     return res.status(401).json({ message: "Invalid username or password" });
   }
@@ -791,6 +790,7 @@ app.post('/api/admin/reset-password', requireOwner, (req, res) => {
   const target = users.find(u => u.username.toLowerCase() === targetUsername.toLowerCase());
   if (!target) return res.status(404).json({ message: 'User not found.' });
   target.password = hashPassword(newPassword);
+  delete target.mustResetPassword;
   writeUsers(users);
   revokeUserSessions(target.username);
   res.json({ message: 'Password reset. That account must sign in again.' });
