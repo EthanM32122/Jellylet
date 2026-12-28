@@ -205,3 +205,15 @@ body:has(.wrap) button{border-radius:11px!important}
 .lb-list{padding:14px!important}
 .lb-row .avatar{border-radius:15px!important}
 .admin-password-reset{padding:13px;margin:12px 0;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(0,0,0,.12)}
+
+/* Keep the narrower rail usable on tablets and phones. */
+@media(max-width:760px){
+  .shell{display:block!important}
+  .sidebar{position:relative!important;top:auto!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;padding:10px!important}
+  .sidebar .title{min-height:46px!important;margin:2px 0 9px!important;font-size:26px!important}
+  .sidebar-nav{display:flex!important;flex-direction:row!important;align-items:center;overflow-x:auto!important;overflow-y:hidden!important;gap:5px!important;padding:2px 1px 7px!important}
+  .sidebar-nav a{flex:0 0 auto!important;min-height:38px!important;padding:8px 10px!important;font-size:12px!important}
+  .sidebar-nav a.logout{margin-top:0!important}
+  .socials{display:none!important}
+  .main{padding:18px 13px!important}
+}
