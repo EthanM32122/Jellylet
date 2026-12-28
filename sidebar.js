@@ -5,14 +5,10 @@
     ['dashboard.html',   'Stats',       'fa-chart-bar'],
     ['leaderboard.html', 'Leaderboard', 'fa-trophy'],
     ['chat.html',        'Chat',        'fa-comments'],
-    ['clans.html',       'Clans',       'swords'],
     ['market.html',      'Market',      'fa-store'],
-    ['blooks.html',      'Blooks',      'fa-briefcase'],
-    ['inventory.html',   'Inventory',   'fa-gift'],
+    ['collection.html',  'Blooks',      'fa-briefcase'],
     ['bazaar.html',      'Bazaar',      'fa-hammer'],
-    ['news.html',        'News',        'fa-newspaper'],
-    ['credits.html',     'Credits',     'fa-heart'],
-    ['settings.html',    'Settings',    'fa-cog']
+    ['credits.html',     'Credits',     'fa-heart']
   ];
   var SWORDS = '<svg viewBox="0 0 512 512"><path d="M96 32l176 176-24 24-44-44-84 84 36 36-24 24-36-36-44 44-28-28 44-44-36-36 24-24 36 36 84-84-44-44zM416 32l-96 96 32 32-60 60 24 24 60-60 32 32 96-96V32zM176 304l32 32-96 96-32-32z"/></svg>';
 
